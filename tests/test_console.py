@@ -177,3 +177,13 @@ def test_a_status_tag_never_shares_a_name_with_a_layout_block():
     blocks = set(re.findall(r"^\.([a-z]+)[^\n{]*\{[^}]*(?:display|height)", css, re.M))
     assert "mine" in tags and "desk" in blocks
     assert not tags & blocks
+
+
+def test_buttons_set_their_own_text_colour_and_styles_carry_a_fresh_version(web):
+    from pathlib import Path
+
+    from app.web import ASSET_VERSION
+
+    css = Path("app/static/style.css").read_text(encoding="utf8")
+    assert "color: var(--ink)" in re.search(r"^\.btn \{[^}]*\}", css, re.M).group(0).replace("border-color", "")
+    assert f"/static/style.css?v={ASSET_VERSION}" in web.get("/").text
