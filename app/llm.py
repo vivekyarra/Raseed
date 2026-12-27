@@ -81,21 +81,26 @@ def _call_gemini(text: str, model: str) -> tuple[str | None, int, int, str | Non
         "contents": [{"role": "user", "parts": [{"text": text}]}],
         "generationConfig": {"temperature": 0, "maxOutputTokens": 1024, "responseMimeType": "application/json"},
     }
-    try:
-        with httpx.Client(timeout=8.0) as client:
-            resp = client.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                headers={"x-goog-api-key": get_settings().gemini_api_key}, json=body,
-            )
-        if resp.status_code >= 400:
-            return None, 0, 0, f"gemini {resp.status_code}"
-        data = resp.json()
-        parts = data["candidates"][0]["content"]["parts"]
-        usage = data.get("usageMetadata") or {}
-        out_tokens = int(usage.get("candidatesTokenCount") or 0) + int(usage.get("thoughtsTokenCount") or 0)
-        return "".join(p.get("text", "") for p in parts), int(usage.get("promptTokenCount") or 0), out_tokens, None
-    except Exception as exc:  # network, timeout, empty or malformed answer
-        return None, 0, 0, f"gemini {type(exc).__name__}"
+    error = "gemini not called"
+    for _attempt in range(2):  # a busy or slow model gets one more chance, then the rules carry on
+        try:
+            with httpx.Client(timeout=6.0) as client:
+                resp = client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    headers={"x-goog-api-key": get_settings().gemini_api_key}, json=body,
+                )
+            if resp.status_code < 400:
+                data = resp.json()
+                parts = data["candidates"][0]["content"]["parts"]
+                usage = data.get("usageMetadata") or {}
+                out_tokens = int(usage.get("candidatesTokenCount") or 0) + int(usage.get("thoughtsTokenCount") or 0)
+                return "".join(p.get("text", "") for p in parts), int(usage.get("promptTokenCount") or 0), out_tokens, None
+            error = f"gemini {resp.status_code}"
+            if resp.status_code < 500 and resp.status_code != 429:
+                break  # a wrong key or a bad request will not fix itself
+        except Exception as exc:  # network, timeout, empty or malformed answer
+            error = f"gemini {type(exc).__name__}"
+    return None, 0, 0, error
 
 
 def _parse(raw: str | None) -> dict:

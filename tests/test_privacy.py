@@ -75,3 +75,13 @@ def test_logs_carry_no_private_details(start, caplog):
         logger.propagate = False
     logs = "\n".join(r.getMessage() for r in caplog.records if r.name == "raseed")
     assert logs and not [p for p in PRIVATE if p.lower() in logs.lower()], logs
+
+
+def test_a_busy_model_is_retried_once(monkeypatch):
+    import httpx
+    answers = [httpx.Response(503), httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "{}"}]}}], "usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 2, "thoughtsTokenCount": 3}})]
+    monkeypatch.setattr(httpx.Client, "post", lambda *a, **k: answers.pop(0))
+    assert llm._call_gemini("hi", "m") == ("{}", 9, 5, None)
+    answers = [httpx.Response(403), httpx.Response(200)]
+    monkeypatch.setattr(httpx.Client, "post", lambda *a, **k: answers.pop(0))
+    assert llm._call_gemini("hi", "m")[3] == "gemini 403" and len(answers) == 1
