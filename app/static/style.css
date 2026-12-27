@@ -29,7 +29,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .between { justify-content: space-between; }
 
 /* Buttons */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 40px; padding: .4rem .95rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 40px; padding: .4rem .95rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-weight: 600; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .btn:hover { border-color: var(--ink); }
 .btn:disabled { opacity: .55; cursor: default; }
 .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }

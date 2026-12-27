@@ -1,6 +1,7 @@
 """Shared web plumbing: templates, formatting, sign-in, database session."""
 from __future__ import annotations
 
+import hashlib
 import hmac
 import secrets
 import time
@@ -16,7 +17,6 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy.orm import Session
 from zoneinfo import ZoneInfo
 
-from . import __version__
 from .config import get_settings
 from .db import SessionLocal
 from .models import RateLimit
@@ -35,6 +35,8 @@ REASON_LABELS = {
     "ADDRESS_ISSUE": "Address",
     "CUSTOMER_REFUSED": "Refused",
 }
+# Changes when any style or script changes, so browsers never show an old one.
+ASSET_VERSION = hashlib.sha256(b"".join(f.read_bytes() for f in sorted((BASE_DIR / "static").glob("*.*")))).hexdigest()[:10]
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
@@ -204,7 +206,7 @@ def base_ctx(request: Request, user: dict[str, Any] | None = None, **extra: Any)
         "user": user,
         "csrf": (user or {}).get("csrf", ""),
         "settings": s,
-        "version": __version__,
+        "version": ASSET_VERSION,
         "eval_enabled": s.eval_enabled,
         "year": 2026,
     }
