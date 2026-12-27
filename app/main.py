@@ -1798,7 +1798,7 @@ class CronTickIn(BaseModel):
 @app.post("/api/ops/cron/tick")
 def ops_cron_tick(payload: CronTickIn | None = None, user: dict[str, Any] = Depends(require_ops_api), db: Session = Depends(get_db)) -> JSONResponse:
     p = payload or CronTickIn()
-    summary = run_cron_tick(db, poll=p.poll, recover=p.recover, followups=p.followups, mode=(p.mode if p.mode in {"ops", "pilot"} else "ops"), max_new=p.max_new)
+    summary = run_cron_tick(db, poll=p.poll, recover=p.recover, followups=p.followups, mode=(p.mode if p.mode in {"ops", "pilot"} else "ops"), max_new=p.max_new, include_backlog=True)
     return JSONResponse({"ok": True, "summary": summary, "cron": cron_state(db)})
 
 

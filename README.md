@@ -74,4 +74,4 @@ If the TMS key runs out of its 30 requests a minute, a reply waits for the next 
 
 ## Read more
 - [Discovery note](docs/discovery.md): users, metrics, scope, risks
-- [How it works](docs/architecture.md): one turn, one write, TMS findings, trade-offs and known limits
+- [How it works](ARCHITECTURE.md): one turn, one write, TMS findings, trade-offs and known limits

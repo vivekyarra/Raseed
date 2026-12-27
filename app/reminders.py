@@ -252,6 +252,7 @@ def ingest_ndr_page(
     per_page: int = 50,
     max_new: int | None = None,
     max_pages: int = 4,
+    since: datetime | None = None,
 ) -> dict[str, Any]:
     """Poll open NDRs and start a conversation for each new shipment.
 
@@ -281,6 +282,10 @@ def ingest_ndr_page(
             if created >= max_new:
                 break
             seen += 1
+            failed_at = parse_iso(str(ndr.get("attempted_at") or ""))
+            if since and failed_at and failed_at < since:
+                skipped += 1
+                continue
             if find_case_for_shipment(db, mode=mode, tenant_id=client.tenant_id, awb=str(ndr.get("awb") or "")) is not None:
                 skipped += 1
             elif _open_case_from_ndr(db, client, ndr, mode=mode, tenant_id=client.tenant_id, source=source) is not None:
@@ -338,6 +343,7 @@ def run_cron_tick(
     followups: bool = True,
     mode: str = "ops",
     max_new: int | None = None,
+    include_backlog: bool = False,
 ) -> dict[str, Any]:
     """One idempotent tick for the scheduled GitHub Action (or a manual console button)."""
     started = utcnow()
@@ -359,7 +365,7 @@ def run_cron_tick(
     if poll:
         try:
             client = ops_client(db)
-            summary["poll"] = ingest_ndr_page(db, client, mode=mode, source="cron", max_new=max_new)
+            summary["poll"] = ingest_ndr_page(db, client, mode=mode, source="cron", max_new=max_new, since=None if include_backlog else parse_iso(get_settings().poll_since))
         except TmsRateLimitWait:
             summary["poll"] = {"ok": False, "error": "rate_limited", "created": 0}
         except Exception as exc:
