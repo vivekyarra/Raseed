@@ -1,0 +1,39 @@
+{# Renders the five receipt steps. Expects `receipt` (or passes `steps`). #}
+{% set rr = receipt if receipt is defined and receipt else {} %}
+{% set step_list = rr.steps if rr.steps is defined else (steps if steps is defined else []) %}
+{% if rr.broken_step %}
+<div class="broken-banner">
+  <b>Which step broke · step {{ {'wrote': 1, 'understood': 2, 'confirm': 3, 'write': 4, 'readback': 5}.get(rr.broken_step, '?') }}</b>
+  {{ rr.broken_reason or '' }}
+  {% if rr.hint %}<div style="margin-top:.3rem"><b style="display:inline;font-size:inherit;letter-spacing:0;text-transform:none">How to fix it:</b> {{ rr.hint }}</div>{% endif %}
+</div>
+{% endif %}
+<div class="steps">
+{% for step in step_list %}
+  <section class="rstep rstep-{{ step.status }}" id="step-{{ step.key }}">
+    <div class="rnum" aria-hidden="true">{{ step.n }}</div>
+    <div>
+      <div class="rstep-head">
+        <h3>{{ step.title }}</h3>
+        <span class="chip chip-{{ step.status }} st">{{ step.status }}</span>
+      </div>
+      <p class="rstep-sum">{{ step.summary }}</p>
+      {% if step.kind == 'messages' %}
+        {% if step['items'] %}
+        <ul class="rmsgs">
+          {% for it in step['items'] %}
+          <li><span class="at">{{ it.language }} · {{ it.at }} · {{ it.channel }}</span><div>{{ it.text }}</div></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      {% elif step['items'] %}
+      <dl class="rfields">
+        {% for it in step['items'] %}
+        <dt>{{ it.label }}</dt><dd>{{ it.value }}</dd>
+        {% endfor %}
+      </dl>
+      {% endif %}
+    </div>
+  </section>
+{% endfor %}
+</div>

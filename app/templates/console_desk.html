@@ -1,0 +1,170 @@
+{% extends "console_base.html" %}
+{% block title %}Rescue desk · Raseed{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="kicker">Delivery desk</div>
+    <h1>NDR rescue queue</h1>
+    <div class="sub">
+      Every failed delivery in one list: who replied, what they agreed to, what we wrote to the TMS and what the TMS says now.
+      {% if mode == 'ops' %}Operations queue{% elif mode == 'pilot' %}Week-1 pilot queue{% elif mode == 'eval' %}Chats started through /api/eval, never counted in the metrics{% else %}Ops + pilot{% endif %}.
+    </div>
+  </div>
+  <div class="btn-row no-print">
+    <a class="btn {{ 'btn-primary' if mode == 'ops' else '' }}" href="/console?mode=ops">Ops</a>
+    <a class="btn {{ 'btn-primary' if mode == 'pilot' else '' }}" href="/console?mode=pilot">Pilot</a>
+    {% if eval_visible %}<a class="btn {{ 'btn-primary' if mode == 'eval' else '' }}" href="/console?mode=eval">Grader chats</a>{% endif %}
+    {% if not read_only %}
+    <button class="btn" type="button" id="btn-poll" title="Read the open NDR feed from the TMS and open a case for each new shipment">Poll TMS feed</button>
+    <button class="btn" type="button" id="btn-tick" title="Run recovery, reminders and the TMS poll once — the same job the cron runs">Run cron tick</button>
+    {% endif %}
+    <a class="btn" href="/play" target="_blank" rel="noopener">Try as customer ↗</a>
+  </div>
+</div>
+
+<div class="stats" id="live-stats" style="margin-bottom:.8rem">
+  <div class="stat"><div class="k">Open cases</div><div class="v">{{ counts.all }}</div><div class="h">{{ counts.open }} in progress · {{ counts.needs_human }} need a human</div></div>
+  <div class="stat accent"><div class="k">Rescued · verified re-attempts</div><div class="v">{{ snap.counts.rescued }}</div><div class="h">of {{ snap.counts.contacted }} contacted · {{ snap.rates.rescue_rate_contacted|pct }} rescue rate</div></div>
+  <div class="stat"><div class="k">Fixed, not booked</div><div class="v">{{ snap.counts.fixed_not_booked }}</div><div class="h">address or prepaid fixed without a slot — not counted as rescued</div></div>
+  <div class="stat"><div class="k">Opted out</div><div class="v">{{ counts.opted_out }}</div><div class="h">STOP is permanent on every channel</div></div>
+  <div class="stat"><div class="k">Cost per rescue</div><div class="v">{% if snap.cost and snap.cost.cost_per_rescue_inr is not none %}{{ snap.cost.cost_per_rescue_inr|inr }}{% else %}—{% endif %}</div><div class="h">{% if snap.cost %}{{ snap.cost.llm_calls }} model calls · cap ₹10{% else %}no cost data yet{% endif %}</div></div>
+  <div class="stat"><div class="k">Open audit findings</div><div class="v">{{ open_findings or 0 }}</div><div class="h"><a href="/console/audits">Open the auditor →</a></div></div>
+</div>
+
+<div class="tabs" id="live-tabs">
+  {% for key, label in buckets %}
+  <a class="{{ 'active' if bucket == key else '' }}" href="/console?mode={{ mode }}&bucket={{ key }}{% if reason %}&reason={{ reason }}{% endif %}{% if brand %}&brand={{ brand }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">
+    {{ label }}<span class="count">{{ counts.get(key, 0) }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<form class="filterbar" method="get" action="/console" style="margin-bottom:.7rem">
+  <input type="hidden" name="mode" value="{{ mode }}">
+  <input type="hidden" name="bucket" value="{{ bucket }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search AWB, name, phone, case id…" aria-label="Search cases">
+  <select name="reason" aria-label="Reason">
+    <option value="">All reasons</option>
+    {% for r in reasons %}<option value="{{ r }}" {{ 'selected' if reason == r else '' }}>{{ r.replace('_', ' ').title() }}</option>{% endfor %}
+  </select>
+  <select name="brand" aria-label="Brand">
+    <option value="">All brands</option>
+    {% for b in brands %}<option value="{{ b }}" {{ 'selected' if brand == b else '' }}>{{ b }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Filter</button>
+  {% if q or reason or brand %}<a class="btn btn-ghost" href="/console?mode={{ mode }}&bucket={{ bucket }}">Clear</a>{% endif %}
+  <span class="spacer"></span>
+  <span class="hint live"><i></i>Live, refreshes every 10 seconds</span>
+</form>
+
+<div class="panel">
+  <div class="table-wrap">
+    <table class="data desk-table">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>Parcel</th>
+          <th>Why it failed</th>
+          <th>State</th>
+          <th>Last message</th>
+          <th>Write</th>
+          <th>Updated</th>
+        </tr>
+      </thead>
+      <tbody id="live-rows">
+      {% for c in cases %}
+      <tr class="row-click" data-href="/console/cases/{{ c.id }}">
+        <td class="cust-cell">
+          <div class="name">{{ c.customer_name_masked or '—' }}</div>
+          <div class="phone">{{ c.customer_phone_masked or '—' }}</div>
+          <div class="brandline">{{ c.brand or '—' }} · {{ c.language }}</div>
+        </td>
+        <td>
+          <div class="mono small">{{ c.awb }}</div>
+          <div class="tiny muted">{{ c.id }}</div>
+          {% if c.holdout %}<span class="chip chip-neutral" style="margin-top:.2rem">holdout</span>{% endif %}
+          {% if c.pilot %}<span class="chip chip-open" style="margin-top:.2rem">pilot</span>{% endif %}
+        </td>
+        <td class="small">{{ c.reason_code.replace('_', ' ').title() if c.reason_code else '—' }}</td>
+        <td>
+          <span class="chip chip-{{ c.state_class }}">{{ c.state_label }}</span>
+          {% if c.human_hold %}<div class="tiny muted" style="margin-top:.2rem">human hold</div>{% endif %}
+          {% if c.escalation_reason and c.needs_human %}<div class="tiny muted" style="margin-top:.2rem">{{ c.escalation_reason.replace('_', ' ') }}</div>{% endif %}
+        </td>
+        <td class="preview small">
+          {% if c.preview %}
+            <span class="who {{ c.preview_role }}">{{ c.preview_role }}</span>{{ c.preview }}
+          {% else %}
+            <span class="muted">—</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if c.outbox %}
+            <span class="outbox-pill {{ c.outbox.state }}">#{{ c.outbox.no }} {{ c.outbox.action }} · {{ c.outbox.state }}</span>
+          {% else %}
+            <span class="muted small">none</span>
+          {% endif %}
+        </td>
+        <td class="small nowrap" title="{{ c.updated_at }}">{{ c.updated_at|ago }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">
+        <div class="empty">
+          <strong>No cases in this view yet.</strong>
+          Run the cron tick / poll the TMS feed, or seed the demo desk with <span class="mono">python -m scripts.seed_demo</span>. New to the desk? Open a seeded case from the “All” tab or try <a href="/play">a customer chat</a>.
+        </div>
+      </td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="hint" style="margin-top:.5rem">Phone numbers, names and pincodes are masked on this screen. Open a case to reveal them (delivery-desk login only) or to see the full receipt.</p>
+{% endblock %}
+{% block page_scripts %}
+<script>
+(function () {
+  const R = window.Raseed;
+  document.getElementById('live-rows').addEventListener('click', function (ev) {
+    const tr = ev.target.closest('tr.row-click');
+    if (tr && !ev.target.closest('a, button')) { window.location.href = tr.dataset.href; }
+  });
+  // Keep the queue live without losing scroll position or filters.
+  setInterval(async function () {
+    if (document.hidden) { return; }
+    try {
+      const res = await fetch(window.location.href, { credentials: 'same-origin' });
+      if (!res.ok || res.redirected) { return; }
+      const next = new DOMParser().parseFromString(await res.text(), 'text/html');
+      ['live-stats', 'live-tabs', 'live-rows'].forEach(function (id) {
+        const a = document.getElementById(id), b = next.getElementById(id);
+        if (a && b && a.innerHTML !== b.innerHTML) { a.innerHTML = b.innerHTML; }
+      });
+    } catch (e) { /* offline for a moment: try again on the next tick */ }
+  }, 10000);
+  const poll = R.qs('#btn-poll');
+  if (poll) {
+    poll.addEventListener('click', async function () {
+      R.setBusy(poll, true, 'Polling…');
+      const res = await R.api('POST', '/api/ops/poll');
+      R.setBusy(poll, false);
+      if (!res.ok) { R.toast(res.detail, 'err'); return; }
+      const p = res.data.poll || {};
+      R.toast('Feed polled: ' + (p.created || 0) + ' new case(s), ' + (p.seen || 0) + ' seen' + (p.errors ? ', ' + p.errors + ' error(s)' : ''), 'ok');
+      setTimeout(function () { window.location.reload(); }, 700);
+    });
+  }
+  const tick = R.qs('#btn-tick');
+  if (tick) {
+    tick.addEventListener('click', async function () {
+      R.setBusy(tick, true, 'Running…');
+      const res = await R.api('POST', '/api/ops/cron/tick', { poll: true, recover: true, followups: true, mode: {{ mode|tojson if mode != 'all' else '"ops"' }} });
+      R.setBusy(tick, false);
+      if (!res.ok) { R.toast(res.detail, 'err'); return; }
+      R.toast('Cron tick done: recovery, reminders and poll ran.', 'ok');
+      setTimeout(function () { window.location.reload(); }, 800);
+    });
+  }
+})();
+</script>
+{% endblock %}

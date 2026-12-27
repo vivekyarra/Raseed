@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ brand.name }} delivery help · Raseed{% endblock %}
+{% block body %}
+<div class="chat-wrap">
+  <div class="chat-head">
+    <div class="avatar">{{ (brand.name or 'R')[0] }}</div>
+    <div style="flex:1">
+      <div class="who">{{ brand.name }} delivery help</div>
+      <div class="sub">{{ brand.signature or 'Team ' ~ brand.name }} · {{ language_name }} · parcel {{ case.awb }}</div>
+    </div>
+    <a class="btn btn-sm" href="/voice/{{ token }}" title="Call instead of typing">Call</a>
+  </div>
+  <div class="chat-thread" id="thread">
+    <div class="chat-note">Loading your conversation…</div>
+  </div>
+  <div class="chat-note">This is a demo delivery chat. Your parcel is a sandbox parcel; no real money or delivery is involved.</div>
+  <div class="chat-quick" id="quick"></div>
+  <form class="chat-input" id="chat-form" autocomplete="off">
+    <input type="text" id="chat-text" name="text" placeholder="Type your reply…" maxlength="2000" autofocus>
+    <button class="btn btn-primary" type="submit" id="chat-send">Send</button>
+  </form>
+</div>
+<div id="toasts" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  window.RASEED_CHAT = { token: {{ token|tojson }}, language: {{ case.language|tojson }}, brand: {{ brand.name|tojson }} };
+</script>
+<script src="/static/chat.js"></script>
+{% endblock %}

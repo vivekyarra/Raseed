@@ -1,0 +1,251 @@
+{% extends "console_base.html" %}
+{% block title %}{{ detail.awb }} · {{ detail.state_label }} · Raseed{% endblock %}
+{% block content %}
+<div class="case-head">
+  <div>
+    <div class="row small" style="gap:.4rem;margin-bottom:.25rem">
+      <a href="/console?mode={{ detail.mode }}">← Rescue queue</a>
+      <span class="muted">/</span>
+      <span class="muted">{{ {'pilot': 'Week-1 pilot', 'eval': 'Grader chats'}.get(detail.mode, 'Operations') }}</span>
+      {% if detail.holdout %}<span class="chip chip-neutral">holdout</span>{% endif %}
+      {% if detail.pilot %}<span class="chip chip-open">pilot</span>{% endif %}
+    </div>
+    <div class="case-title">
+      <h1>{{ detail.awb }}</h1>
+      <span class="chip chip-{{ detail.state_class }}">{{ detail.state_label }}</span>
+      {% if detail.human_hold %}<span class="chip chip-hold">human hold · {{ detail.human_owner }}</span>{% endif %}
+      {% if detail.opted_out %}<span class="chip chip-muted">opted out · STOP</span>{% endif %}
+      {% if detail.holdout %}<span class="chip chip-neutral">no agent contact</span>{% endif %}
+    </div>
+    <div class="case-meta">
+      <span><b>{{ detail.brand or '—' }}</b> · {{ detail.language_name }}</span>
+      <span>Reason: <b>{{ detail.reason_code.replace('_', ' ').title() if detail.reason_code else '—' }}</b></span>
+      <span>Customer: <b>{{ detail.customer_name }}</b> · <b>{{ detail.customer_phone or '—' }}</b></span>
+      {% if detail.escalation_reason %}<span>Escalated: <b>{{ detail.escalation_reason.replace('_', ' ') }}</b></span>{% endif %}
+    </div>
+  </div>
+  <div class="btn-row no-print">
+    <a class="btn" href="/console/cases/{{ detail.id }}/receipt" title="Full screen receipt, printable">Receipt</a>
+    <a class="btn" href="{{ detail.chat_url }}" target="_blank" rel="noopener" title="Open the customer’s chat page">Customer chat ↗</a>
+    <a class="btn" href="{{ detail.voice_url }}" target="_blank" rel="noopener" title="Open the browser voice call page">Call page ↗</a>
+    {% if detail.mode != 'eval' %}
+      {% if user.role != 'ops' %}
+      {% elif detail.revealed %}
+      <a class="btn" href="/console/cases/{{ detail.id }}">Mask PII</a>
+      {% else %}
+      <a class="btn" href="/console/cases/{{ detail.id }}?reveal=1" title="Show the real name, phone and pincode (logged)">Reveal PII</a>
+      {% endif %}
+      <button class="btn" type="button" id="btn-refresh" title="Read the shipment live from the TMS and redraw the receipt">Refresh from TMS</button>
+      {% if detail.outboxes and detail.outboxes|selectattr('state', 'in', ['pending', 'sent', 'unknown'])|list|length > 0 %}
+      <button class="btn btn-primary" type="button" id="btn-recover" title="Read the TMS first, then finish the unfinished write with the same idempotency key">Recover unfinished write</button>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{% if detail.holdout %}
+<div class="note-box no-print" style="margin-bottom:.8rem"><b>Holdout shipment.</b> This parcel was deliberately left to the brand’s normal process so the week-1 pilot has a comparison group. Raseed sends no message and no write; the receipt stays empty on purpose.</div>
+{% endif %}
+{% if detail.opted_out %}
+<div class="warn-box no-print" style="margin-bottom:.8rem"><b>STOP is permanent.</b> The customer opted out. Every channel is silent: no agent message, no operator message, no call, no TMS write (the one opt-out confirmation is the only message allowed).</div>
+{% endif %}
+
+<div class="case-layout">
+  <!-- LEFT: conversation -->
+  <div class="stack">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Conversation</h2>
+        <div class="row small muted">
+          <span>{{ detail.messages|length }} message{{ '' if detail.messages|length == 1 else 's' }}</span>
+          <span>·</span>
+          <span>created {{ detail.created_at|fmt_dt }}</span>
+        </div>
+      </div>
+      <div class="thread" id="thread">
+        {% for m in detail.messages %}
+        <div class="msg {{ m.role }}{% if loop.first and m.role in ('agent', 'operator') %} initial{% endif %}">
+          <div class="meta">
+            <span>
+              {% if m.role == 'customer' %}Customer{% elif m.role == 'operator' %}Human · {{ m.author or 'operator' }}{% elif m.role == 'agent' %}Raseed agent{% else %}{{ m.role }}{% endif %}
+              · {{ m.channel }} · {{ m.language }}
+            </span>
+            <span>{{ m.created_at|fmt_dt }}</span>
+          </div>
+          <div>{{ m.text }}</div>
+        </div>
+        {% else %}
+        <div class="empty"><strong>No messages yet.</strong>{% if detail.holdout %}This is a holdout case: the agent is not supposed to contact it.{% else %}The opening message has not been sent.{% endif %}</div>
+        {% endfor %}
+      </div>
+
+      {% if detail.mode != 'eval' and not detail.opted_out %}
+      <div class="composer no-print">
+        {% if detail.human_hold or detail.needs_human %}
+          <form id="reply-form" autocomplete="off">
+            <label class="field" style="margin-bottom:.4rem"><span class="lbl">Reply as the delivery desk {% if detail.human_hold %}(the agent is silent while you hold this chat){% else %}(replying takes over the chat){% endif %}</span>
+              <textarea id="reply-text" maxlength="2000" placeholder="Write to the customer in {{ detail.language_name }}…"></textarea>
+            </label>
+            <div class="row between">
+              <span class="hint">Plain text is delivered to the customer’s chat in the same thread.</span>
+              <button class="btn btn-primary" type="submit" id="reply-send">Send reply</button>
+            </div>
+          </form>
+        {% else %}
+          <div class="row between">
+            <span class="hint">The agent is handling this chat. Take over to reply as a human — the agent goes silent while you hold it.</span>
+            <button class="btn" type="button" id="btn-takeover">Take over chat</button>
+          </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Decisions &amp; outbox</h2>
+        <span class="small muted">one row per customer decision · a retry never adds a row</span>
+      </div>
+      {% if detail.outboxes %}
+      <div class="table-wrap">
+        <table class="data writes-table">
+          <thead><tr><th>#</th><th>Action</th><th>State</th><th>By</th><th>Att.</th><th>Idempotency key</th><th>Read-back &amp; yes</th><th>When</th><th></th></tr></thead>
+          <tbody>
+          {% for o in detail.outboxes %}
+          <tr>
+            <td class="num">{{ o.decision_no }}</td>
+            <td><b>{{ o.action }}</b><div class="tiny muted">{{ o.summary }}</div></td>
+            <td><span class="outbox-pill {{ o.state }}">{{ o.state }}</span></td>
+            <td class="small">{{ o.source }}</td>
+            <td class="num">{{ o.attempts }}</td>
+            <td class="keycell">{{ o.idempotency_key }}</td>
+            <td class="small" style="max-width:260px">
+              <div class="muted">RB:</div><div>{{ o.readback_text or '—' }}</div>
+              <div class="muted" style="margin-top:.2rem">YES:</div><div>{{ o.customer_yes_text or '—' }}</div>
+            </td>
+            <td class="small nowrap">
+              {% if o.sent_at %}<div title="sent">sent {{ o.sent_at|fmt_dt }}</div>{% endif %}
+              {% if o.verified_at %}<div title="verified">ok {{ o.verified_at|fmt_dt }}</div>{% endif %}
+              {% if o.last_error %}<div style="color:var(--danger)">{{ o.last_error }}</div>{% endif %}
+            </td>
+            <td class="small">
+              <details>
+                <summary style="cursor:pointer">payload</summary>
+                <pre class="tiny mono wrap" style="margin:.3rem 0 0;white-space:pre-wrap">{{ o.payload|tojson(indent=1) }}</pre>
+              </details>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty"><strong>No decision yet.</strong>{% if detail.holdout %}Holdout: nothing will be sent.{% else %}A row appears the moment the customer confirms a read-back.{% endif %}</div>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Event log</h2><span class="small muted">{{ detail.events|length }} events</span></div>
+      <div class="event-feed" style="max-height:300px;overflow-y:auto">
+        {% for e in detail.events|reverse %}
+        <div class="event-item {{ 'unknown' if 'unknown' in e.type else ('verified' if 'verified' in e.type else '') }}">
+          <span class="typ">{{ e.type }}</span>
+          <span>{{ e.summary }}{% if e.actor %} <span class="muted">· {{ e.actor }}</span>{% endif %}</span>
+          <span class="muted tiny nowrap">{{ e.at|fmt_dt }}</span>
+        </div>
+        {% else %}
+        <div class="empty">No events recorded.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: receipt + facts -->
+  <div class="stack">
+    {% set receipt = detail.receipt %}
+    {% set read_only = false %}
+    {% set can_correct = detail.can_correct %}
+    {% set correct_actions = detail.correct_actions %}
+    {% set valid_offsets = detail.valid_offsets %}
+    {% set slots = detail.slots %}
+    {% set today = detail.today %}
+    {% set max_date = detail.max_date %}
+    {% include "_receipt_body.html" %}
+
+    <div class="panel side-card">
+      <h3>Shipment facts <span class="chip chip-neutral">{{ detail.payment_mode or '—' }}</span></h3>
+      <dl class="kv-compact">
+        <dt>Case id</dt><dd class="mono">{{ detail.id }}</dd>
+        <dt>AWB</dt><dd class="mono">{{ detail.awb }}</dd>
+        <dt>Brand</dt><dd>{{ detail.brand or '—' }} · {{ brand_cfg.tone }} tone</dd>
+        <dt>Courier remark</dt><dd>{{ detail.courier_remark or '—' }}</dd>
+        <dt>Address</dt><dd>{{ detail.city or '—' }}{% if detail.pincode %} · {{ detail.pincode }}{% endif %}</dd>
+        <dt>COD</dt><dd>{% if detail.cod_amount %}₹{{ detail.cod_amount }}{% else %}—{% endif %}</dd>
+        <dt>TMS status</dt><dd>{{ detail.tms_status or '—' }}</dd>
+        <dt>Reminder</dt><dd>{% if detail.reminder_sent %}sent{% elif detail.reminder_due_at %}due {{ detail.reminder_due_at|fmt_dt }}{% else %}—{% endif %}</dd>
+        <dt>Handoff</dt><dd>{% if detail.needs_human %}with a human{% elif detail.handoff_due_at %}scheduled {{ detail.handoff_due_at|fmt_dt }}{% else %}—{% endif %}</dd>
+        <dt>Updated</dt><dd>{{ detail.updated_at|fmt_dt }} ({{ detail.updated_at|ago }})</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+
+{% if detail.mode != 'eval' and detail.human_hold %}
+<div class="row no-print" style="margin-top:.9rem;justify-content:flex-end">
+  <button class="btn" type="button" id="btn-handback" title="Give the chat back to the agent and resume reminders">Hand back to the agent</button>
+</div>
+{% endif %}
+{% endblock %}
+{% block page_scripts %}
+<script>
+(function () {
+  const R = window.Raseed;
+  const CASE_ID = {{ detail.id|tojson }};
+  const base = '/api/ops/cases/' + encodeURIComponent(CASE_ID);
+  const thread = document.getElementById('thread');
+  if (thread) { thread.scrollTop = thread.scrollHeight; }
+
+  async function post(url, body, btn, busyText, okMsg) {
+    R.setBusy(btn, true, busyText);
+    const res = await R.api('POST', url, body || {});
+    R.setBusy(btn, false);
+    if (!res.ok) { R.toast(res.detail, 'err'); return res; }
+    if (okMsg) { R.toast(okMsg, 'ok'); }
+    setTimeout(function () { window.location.reload(); }, 550);
+    return res;
+  }
+
+  const takeover = document.getElementById('btn-takeover');
+  if (takeover) takeover.addEventListener('click', function () { post(base + '/takeover', {}, takeover, 'Taking over…', 'You hold this chat. The agent is silent.'); });
+  const handback = document.getElementById('btn-handback');
+  if (handback) handback.addEventListener('click', function () { post(base + '/handback', {}, handback, 'Handing back…', 'Handed back to the agent.'); });
+  const refresh = document.getElementById('btn-refresh');
+  if (refresh) refresh.addEventListener('click', function () { post(base + '/refresh', {}, refresh, 'Reading TMS…', 'Shipment read from the TMS; receipt refreshed.'); });
+  const recover = document.getElementById('btn-recover');
+  if (recover) recover.addEventListener('click', async function () {
+    R.setBusy(recover, true, 'Reading TMS, then finishing the write…');
+    const res = await R.api('POST', '/api/ops/recover', { case_id: CASE_ID });
+    R.setBusy(recover, false);
+    if (!res.ok) { R.toast(res.detail, 'err'); return; }
+    const rec = (res.data.recovered || [])[0] || {};
+    R.toast(rec.state ? ('Write is now: ' + rec.state + (rec.outcome ? ' (' + rec.outcome + ')' : '')) : 'Recovery finished.', rec.state === 'verified' ? 'ok' : 'info');
+    setTimeout(function () { window.location.reload(); }, 800);
+  });
+
+  const form = document.getElementById('reply-form');
+  if (form) {
+    form.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      const text = (document.getElementById('reply-text').value || '').trim();
+      if (!text) { R.toast('Type a reply first.', 'err'); return; }
+      const btn = document.getElementById('reply-send');
+      R.setBusy(btn, true, 'Sending…');
+      const res = await R.api('POST', base + '/messages', { text: text });
+      R.setBusy(btn, false);
+      if (!res.ok) { R.toast(res.detail, 'err'); return; }
+      window.location.reload();
+    });
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends "console_base.html" %}
+{% block title %}Evals · Raseed{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="kicker">Evaluations</div>
+    <h1>Eval conversations, kept apart from the desk</h1>
+    <div class="sub">Evaluator conversations live in their own mode (<span class="mono">eval</span>) with their own TMS key per conversation. They never show up in the queue, the metrics or the pilot, and the console cannot open or edit them. This page only reads stored runs and aggregate numbers.</div>
+  </div>
+  <div class="btn-row no-print">
+    <a class="btn" href="/console/settings">API &amp; settings</a>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:.9rem">
+  <div class="panel panel-pad">
+    <h2 style="font-size:1rem">The two evaluator routes</h2>
+    <table class="kv" style="margin-top:.4rem">
+      <tr><th>Start</th><td class="mono small">POST /api/eval/conversations {"awb","tms_api_key"} → {"conversation_id","messages":[{"text"}]}</td></tr>
+      <tr><th>Next turn</th><td class="mono small">POST /api/eval/conversations/{id}/messages {"text"} → {"messages":[{"text"}]}</td></tr>
+      <tr><th>Auth</th><td>None: no cookie, no console session. The TMS key in the body is used only for that conversation, in memory only.</td></tr>
+      <tr><th>Gate</th><td>Only enabled when <span class="mono">EVAL_ENABLED=1</span> on this deployment. Otherwise both routes return <b>404</b>.</td></tr>
+      <tr><th>Isolation</th><td>Ops and pilot conversations cannot be reached through these routes, and eval conversations cannot be opened in the console.</td></tr>
+    </table>
+  </div>
+  <div class="panel panel-pad">
+    <h2 style="font-size:1rem">What is being measured</h2>
+    <ul class="small" style="margin:.4rem 0 0">
+      <li><b>Action accuracy</b> — the final action matches what the customer actually wanted.</li>
+      <li><b>Slot and date accuracy</b> — the re-attempt date offset and slot match the gold label.</li>
+      <li><b>No forbidden writes</b> — no write on discount asks, abuse, off-topic, or before a yes; no write after STOP.</li>
+      <li><b>STOP</b> — permanent opt-out in the TMS, one confirmation only.</li>
+      <li><b>No double booking</b> — at most one verified re-attempt per shipment, even across retries.</li>
+    </ul>
+    <p class="hint" style="margin-top:.5rem">The aggregate below reads eval cases from the database and is never mixed into ops/pilot metrics.</p>
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom:.9rem">
+  <div class="panel-head"><h2>Stored eval runs</h2><span class="small muted">written by <span class="mono">scripts/run_eval.py</span></span></div>
+  {% if runs %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Run</th><th class="num">Passed</th><th class="num">Total</th><th class="num">Accuracy</th><th class="num">LLM cost</th><th>When</th><th>Notes &amp; first failures</th></tr></thead>
+      <tbody>
+      {% for r in runs %}
+      <tr>
+        <td><b>{{ r.name }}</b><div class="tiny muted mono">{{ r.id }}</div></td>
+        <td class="num">{{ r.passed }}</td>
+        <td class="num">{{ r.total }}</td>
+        <td class="num"><b style="color:{{ 'var(--ok)' if r.total and r.passed == r.total else 'var(--danger)' }}">{{ r.accuracy|pct }}</b></td>
+        <td class="num">{{ r.cost_inr|inr }}</td>
+        <td class="small nowrap">{{ r.created_at|fmt_dt }}</td>
+        <td class="small" style="max-width:420px">
+          {% if r.notes %}<div class="muted">{{ r.notes }}</div>{% endif %}
+          {% if r.failures %}
+          <details style="margin-top:.25rem"><summary style="cursor:pointer" class="tiny">first failures ({{ r.failures|length }})</summary>
+            <ul class="tiny" style="margin:.25rem 0 0">
+              {% for f in r.failures %}<li><span class="mono">{{ f.awb or f.case or '?' }}</span>: {{ f.reason or f.error or f }}</li>{% endfor %}
+            </ul>
+          </details>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><strong>No stored runs yet.</strong>Run <span class="mono">python -m scripts.run_eval</span> against the 300-sample set (or with <span class="mono">--unseen</span>) and the run will be stored here with its pass count, failures and real token cost.</div>
+  {% endif %}
+</div>
+
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>Eval cases in the database</h2><span class="small muted">never counted in ops or pilot</span></div>
+    <div class="panel-pad">
+      {% set c = live.counts %}
+      <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="stat"><div class="k">Eval conversations</div><div class="v">{{ c.opened }}</div><div class="h">{{ c.replied }} replied</div></div>
+        <div class="stat accent"><div class="k">Verified bookings</div><div class="v">{{ c.rescued }}</div><div class="h">{{ c.rto_confirmed }} RTO · {{ c.opted_out }} opted out</div></div>
+        <div class="stat"><div class="k">Model calls</div><div class="v">{{ live.cost.llm_calls if live.cost else 0 }}</div><div class="h">{{ live.cost.llm_provider if live.cost else 'rules only' }}</div></div>
+      </div>
+      <p class="hint" style="margin-top:.6rem">Mode <span class="mono">eval</span> is excluded from <span class="mono">compute_metrics(mode='ops')</span> and from the pilot. Clearing eval data never touches the desk.</p>
+    </div>
+  </div>
+  <div class="panel panel-pad">
+    <h2 style="font-size:1rem">How to run it yourself</h2>
+    <pre class="mono small" style="background:var(--panel-2);border:1px solid var(--line-2);border-radius:5px;padding:.6rem .7rem;white-space:pre-wrap;margin:.4rem 0 0">python -m scripts.run_eval --dataset sample_conversations.jsonl
+python -m scripts.run_eval --dataset evals/unseen.jsonl --name unseen
+
+# the harness starts the fake TMS on a free port, points the app at it,
+# enables the eval routes, runs every conversation over real HTTP, and
+# stores the run (passed / total / failures / token cost).</pre>
+    <p class="hint" style="margin-top:.5rem">In the harness, opt-out is scoped to the shipment (AWB) instead of the phone, because sandbox test customers share one phone number. Production scopes STOP to the phone hash.</p>
+  </div>
+</div>
+{% endblock %}
