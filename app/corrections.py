@@ -155,12 +155,14 @@ def correct_booking(
                 }
 
     lang = brand_lang(case, case.language)
-    readback = {
-        "reattempt": replies.readback_reattempt(lang, d=policy.as_date(payload["date"]), slot=payload["slot"]),
-        "address": replies.readback_address(lang, line1=payload["line1"], landmark=payload["landmark"], city=payload["city"], pincode=payload["pincode"]),
-        "prepaid": replies.readback_prepaid(lang, cod_amount=int(case.cod_amount or 0)),
-        "rto": replies.readback_rto(lang),
-    }.get(action, "Corrected by ops")
+    if action == "reattempt":
+        readback = replies.readback_reattempt(lang, d=policy.as_date(payload["date"]), slot=payload["slot"])
+    elif action == "address":
+        readback = replies.readback_address(lang, line1=payload["line1"], landmark=payload["landmark"], city=payload["city"], pincode=payload["pincode"])
+    elif action == "prepaid":
+        readback = replies.readback_prepaid(lang, cod_amount=int(case.cod_amount or 0))
+    else:
+        readback = replies.readback_rto(lang)
 
     from .outbox import new_outbox
 

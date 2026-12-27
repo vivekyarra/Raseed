@@ -72,7 +72,7 @@
             </span>
             <span>{{ m.created_at|fmt_dt }}</span>
           </div>
-          <div>{{ m.text }}</div>
+          <div class="body">{{ m.text }}</div>
         </div>
         {% else %}
         <div class="empty"><strong>No messages yet.</strong>{% if detail.holdout %}This is a holdout case: the agent is not supposed to contact it.{% else %}The opening message has not been sent.{% endif %}</div>

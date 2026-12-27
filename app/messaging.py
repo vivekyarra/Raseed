@@ -24,7 +24,7 @@ def optout_scope_value(case: Case) -> tuple[str, str]:
     Sandbox test customers all share one phone number, so phone scope there
     would let one test conversation stop every other test conversation.
     """
-    if case.mode == "eval":
+    if case.mode == "eval" or case.source in {"play", "sandbox"}:
         return "shipment", case.awb
     if case.phone_hash:
         return "phone", case.phone_hash

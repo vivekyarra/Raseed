@@ -81,7 +81,6 @@
         </td>
         <td>
           <div class="mono small">{{ c.awb }}</div>
-          <div class="tiny muted">{{ c.id }}</div>
           {% if c.holdout %}<span class="chip chip-neutral" style="margin-top:.2rem">holdout</span>{% endif %}
           {% if c.pilot %}<span class="chip chip-open" style="margin-top:.2rem">pilot</span>{% endif %}
         </td>
@@ -93,7 +92,7 @@
         </td>
         <td class="preview small">
           {% if c.preview %}
-            <span class="who {{ c.preview_role }}">{{ c.preview_role }}</span>{{ c.preview }}
+            <div class="clamp"><span class="who {{ c.preview_role }}">{{ c.preview_role }}</span>{{ c.preview }}</div>
           {% else %}
             <span class="muted">—</span>
           {% endif %}

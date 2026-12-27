@@ -56,7 +56,7 @@
           {{ e.summary }}
           {% if e.awb %}<div class="tiny muted"><span class="mono">{{ e.awb }}</span>{% if e.case_id %} · <a href="/console/cases/{{ e.case_id }}">open case →</a>{% endif %}</div>{% endif %}
         </span>
-        <span class="muted tiny nowrap">{{ e.at|fmt_dt(true) }}</span>
+        <span class="muted tiny nowrap">{{ e.at|fmt_dt(seconds=true) }}</span>
       </div>
       {% else %}
       <div class="empty"><strong>No write events yet.</strong>Arm a mode, then trigger a write on one of the open cases on the right.</div>

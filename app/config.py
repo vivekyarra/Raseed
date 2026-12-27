@@ -32,12 +32,10 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash-lite"
-    groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
-    llm_input_usd_per_m: float = 0.10
-    llm_output_usd_per_m: float = 0.40
-    usd_inr: float = 88.0
+    gemini_model: str = "gemini-3.5-flash-lite"
+    llm_input_usd_per_m: float = 0.30
+    llm_output_usd_per_m: float = 2.50
+    usd_inr: float = 90.0
 
     reminder_after_minutes: int = 30
     handoff_after_minutes: int = 60

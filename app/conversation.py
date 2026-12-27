@@ -456,6 +456,8 @@ def _dispatch(
 
     if intent != "unknown":
         _set_unclear(case, 0)
+    if intent == "stop":  # only the model path gets here; opting out is always the safe mistake
+        return _handle_stop(db, case, text, lang, today, channel=channel)
     if intent == "handoff":
         return _do_handoff(db, case, lang, reading.handoff_reason, channel)
     if intent == "abuse":
@@ -474,7 +476,8 @@ def _dispatch(
         _send(db, case, replies.no_return_ack(lang), lang, "no_return", channel=channel)
         return
     if intent == "reattempt":
-        if action in {"address", "prepaid"} and reading.day_offset is not None and reading.slot:
+        adds_slot = action == "address" or (action == "prepaid" and _AFFIRM_RE.search(text))
+        if adds_slot and reading.day_offset is not None and reading.slot:
             # They added a slot to the change we read back: put both in one read-back.
             prop["then"] = _slot_choice(reading, today)
             _read_back(db, case, prop, lang, channel)
@@ -485,7 +488,7 @@ def _dispatch(
     if intent == "prepaid":
         return _handle_prepaid(db, case, reading, lang, today, channel)
     if intent == "rto":
-        return _handle_rto(db, case, prop, lang, channel)
+        return _handle_rto(db, case, reading.source, lang, channel)
     if intent == "thanks" and not prop:
         _send(db, case, replies.you_are_welcome(lang), lang, "thanks", channel=channel)
         return
@@ -697,6 +700,14 @@ def _handle_reattempt(
         reading.day_offset = int(base["day_offset"])
         reading.day_requested = base.get("day_requested", reading.day_offset)
         reading.day_adjusted = base.get("day_adjusted")
+    # "Not possible tomorrow, I'm at the bank, make it the day after": of two days, the new one is meant.
+    if len(set(reading.day_options)) > 1 and base.get("day_requested") in reading.day_options:
+        wanted = [d for d in reading.day_options if d != base["day_requested"]][-1]
+        reading.day_requested = wanted
+        reading.day_offset, _ = policy.nearest_valid(wanted, today)
+        reading.day_adjusted = None if reading.day_offset == wanted else "sunday" if policy.is_sunday(policy.add_days(today, wanted)) else "window"
+    if len(reading.slot_options) > 1 and base.get("slot") in reading.slot_options:
+        reading.slot = [s for s in reading.slot_options if s != base["slot"]][-1]
     avoid = set(base.get("avoid") or []) | set(reading.slots_negated)
     if reading.slot in set(base.get("avoid") or []) and not nlu.has_delivery_verb(text):
         reading.slot = None  # "I have tuition in the evening, that's why": a reason, not a new request
@@ -707,7 +718,7 @@ def _handle_reattempt(
         reading.day_requested = reading.day_offset
 
     if reading.day_offset is not None and reading.slot:
-        _read_back(db, case, {"action": "reattempt", "avoid": sorted(avoid), **_slot_choice(reading, today)}, lang, channel)
+        _read_back(db, case, {"action": "reattempt", "source": reading.source, "avoid": sorted(avoid), **_slot_choice(reading, today)}, lang, channel)
         return
 
     case.proposal_json = ""
@@ -837,13 +848,13 @@ def _handle_prepaid(db: Session, case: Case, reading: nlu.Reading, lang: str, to
             _send(db, case, replies.prepaid_link(lang, payment_link=str(link)), lang, "payment_link", channel=channel)
             return
         return _do_handoff(db, case, lang, "payment_link_missing", channel)
-    prop: dict[str, Any] = {"action": "prepaid", "cod_amount": int(case.cod_amount or 0)}
+    prop: dict[str, Any] = {"action": "prepaid", "source": reading.source, "cod_amount": int(case.cod_amount or 0)}
     if reading.day_offset is not None and reading.slot:
         prop["then"] = _slot_choice(reading, today)
     _read_back(db, case, prop, lang, channel)
 
 
-def _handle_rto(db: Session, case: Case, prop: dict[str, Any], lang: str, channel: str) -> None:
+def _handle_rto(db: Session, case: Case, source: str, lang: str, channel: str) -> None:
     cfg = brand_config(case.brand)
     if "rto" not in cfg.allowed_actions:
         _send(db, case, replies.action_not_allowed(lang, action="rto", brand=cfg.name), lang, "action_not_allowed", channel=channel)
@@ -851,7 +862,7 @@ def _handle_rto(db: Session, case: Case, prop: dict[str, Any], lang: str, channe
     if rto_already_confirmed(db, case):
         _send(db, case, replies.rto_done(lang), lang, "rto_done", channel=channel, schedule=False)
         return
-    _read_back(db, case, {"action": "rto"}, lang, channel)
+    _read_back(db, case, {"action": "rto", "source": source}, lang, channel)
 
 
 # ---------------------------------------------------------------------------
@@ -957,7 +968,7 @@ def _write_decision(db: Session, case: Case, prop: dict[str, Any], yes_text: str
     """Save the yes and the pending write in one commit, then send it and read it back."""
     action = str(prop["action"])
     understood = {k: v for k, v in prop.items() if k not in {"then", "proposed_at"}}
-    understood.update({"language": lang, "reply_language": lang, "source": "rule"})
+    understood.update({"language": lang, "reply_language": lang, "source": prop.get("source", "rule")})
     outbox = new_outbox(
         db, case, action, _proposal_payload(case, prop),
         understood=understood, readback_text=str(prop.get("readback") or ""), customer_yes_text=yes_text, source="agent", note="",

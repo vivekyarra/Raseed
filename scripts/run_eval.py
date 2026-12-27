@@ -402,7 +402,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "dataset": dataset_path.name,
         "total": len(rows),
         "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "llm_provider": ("gemini" if settings.gemini_api_key else ("groq" if settings.groq_api_key else "rules only")),
+        "llm_provider": (settings.gemini_model if settings.gemini_api_key else "rules only"),
         "failures": [],
         "by_action": {},
         "cases": [],
@@ -519,7 +519,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
                         src = str((json.loads(ob.understood_json or "{}") or {}).get("source") or "other")
                     except Exception:
                         src = "other"
-                    if "llm" in src.lower() or "gemini" in src.lower() or "groq" in src.lower():
+                    if "llm" in src.lower() or "gemini" in src.lower():
                         src_counts["llm"] += 1
                     elif "rule" in src.lower():
                         src_counts["rule"] += 1

@@ -1,0 +1,107 @@
+"""Every page opens, judges can work the desk, and STOP or a takeover always wins."""
+import re
+
+import pytest
+
+from app.config import Settings
+from app.db import SessionLocal
+from app.models import Case
+from app.reminders import advance_case
+
+PAGES = ["/", "/login", "/play", "/health", "/console", "/console?mode=pilot", "/console?mode=eval", "/console?bucket=booked&q=DLV", "/console/audits", "/console/pilot", "/console/brands", "/console/metrics", "/console/break", "/console/evals", "/console/settings"]
+
+
+@pytest.fixture
+def judge(web):
+    web.post("/login/demo")
+    token = re.search(r'csrf[^>]*content="([^"]+)"|data-csrf="([^"]+)"|csrf["\']?\s*[:=]\s*["\']([^"\']+)', web.get("/console").text)
+    web.headers["x-csrf-token"] = next(g for g in token.groups() if g)
+    yield web
+    web.headers.pop("x-csrf-token", None)
+    web.cookies.clear()
+
+
+@pytest.fixture
+def ops_case(start):
+    """A normal desk conversation (the grader ones are read-only in the console)."""
+    c = start().say("tomorrow morning")
+    with SessionLocal() as db:
+        db.get(Case, c.id).mode = "ops"
+        db.commit()
+    return c
+
+
+@pytest.mark.parametrize("path", PAGES)
+def test_every_page_opens(judge, path):
+    r = judge.get(path)
+    assert r.status_code == 200, r.text[:300]
+
+
+def test_case_and_receipt_pages_open_without_showing_the_phone(judge, start):
+    c = start().say("tomorrow morning", "yes")
+    for path in (f"/console/cases/{c.id}", f"/console/cases/{c.id}/receipt"):
+        page = judge.get(path)
+        assert page.status_code == 200 and "9167021521" not in page.text
+
+
+def test_console_needs_a_login(web):
+    web.cookies.clear()
+    assert web.get("/console", follow_redirects=False).status_code == 303
+    assert web.get("/api/ops/cases").status_code == 401
+
+
+def test_takeover_silences_the_agent_until_hand_back(judge, ops_case):
+    from app.security import chat_token
+    url, chat = f"/api/ops/cases/{ops_case.id}", f"/api/chat/{chat_token(ops_case.id)}/messages"
+    assert judge.post(url + "/takeover").status_code == 200
+    assert judge.post(chat, json={"text": "yes"}).json()["messages"] == []
+    assert not ops_case.events("REATTEMPT_SCHEDULED")
+    assert judge.post(url + "/messages", json={"text": "Hi, Fatima from the desk here"}).status_code == 200
+    assert judge.post(url + "/handback").status_code == 200
+    assert judge.post(chat, json={"text": "yes"}).json()["messages"]
+    assert len(ops_case.events("REATTEMPT_SCHEDULED")) == 1
+
+
+def test_correcting_a_booking_from_the_receipt(judge, ops_case, day):
+    from app.security import chat_token
+    judge.post(f"/api/chat/{chat_token(ops_case.id)}/messages", json={"text": "yes"})
+    r = judge.post(f"/api/ops/cases/{ops_case.id}/correct", json={"action": "reattempt", "date": day(2), "slot": "evening"})
+    assert r.json()["state"] == "verified" and ops_case.ship["next_attempt"] == {"date": day(2), "slot": "evening"}
+
+
+def test_nobody_can_message_after_stop(judge, ops_case):
+    from app.security import chat_token
+    judge.post(f"/api/chat/{chat_token(ops_case.id)}/messages", json={"text": "STOP"})
+    url = f"/api/ops/cases/{ops_case.id}"
+    assert judge.post(url + "/takeover").status_code == 409
+    assert judge.post(url + "/messages", json={"text": "one more thing"}).status_code == 409
+
+
+def test_one_reminder_then_the_desk(start):
+    c = start()
+    with SessionLocal() as db:
+        case = db.get(Case, c.id)
+        assert len(advance_case(db, case, 31)) == 1
+        assert advance_case(db, case, 31) == [] and case.needs_human
+        assert advance_case(db, case, 600) == []
+    assert c.say("tomorrow morning").last, "a late answer is still served"
+
+
+def test_only_one_reminder_even_if_they_go_quiet_twice(start):
+    c = start()
+    with SessionLocal() as db:
+        advance_case(db, db.get(Case, c.id), 31)
+    c.say("tomorrow morning")
+    with SessionLocal() as db:
+        assert advance_case(db, db.get(Case, c.id), 45) == []
+
+
+def test_example_secrets_are_refused_in_production():
+    with pytest.raises(RuntimeError):
+        Settings(env="production", ops_password="raseed-demo").check_production()
+
+
+def test_cron_and_webhook_need_the_secret(web):
+    assert web.post("/api/cron/tick").status_code == 401
+    assert web.post("/api/webhook/tms?secret=wrong", json={}).status_code == 401
+    assert web.post("/api/webhook/tms?secret=test-cron", json={"awb": "X"}).status_code == 200

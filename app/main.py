@@ -317,7 +317,7 @@ def health(db: Session = Depends(get_db)) -> JSONResponse:
         db.execute(text("SELECT 1"))
     except Exception:
         db_ok = False
-    llm = "gemini" if s.gemini_api_key else ("groq" if s.groq_api_key else "rules_only")
+    llm = "gemini" if s.gemini_api_key else "rules_only"
     return JSONResponse(
         {
             "ok": db_ok,
@@ -429,6 +429,14 @@ def _agent_messages(db: Session, case_id: str) -> list[Message]:
     )
 
 
+def _where(exc: BaseException) -> str:
+    """File and line of an error. Never the message, which could quote a customer."""
+    tb = exc.__traceback__
+    while tb and tb.tb_next:
+        tb = tb.tb_next
+    return f"{Path(tb.tb_frame.f_code.co_filename).name}:{tb.tb_lineno}" if tb else "?"
+
+
 @app.post("/api/eval/conversations")
 def eval_start(payload: EvalStartIn, db: Session = Depends(get_db)) -> JSONResponse:
     _eval_enabled_or_404()
@@ -472,7 +480,7 @@ def eval_message(conversation_id: str, payload: EvalMessageIn, db: Session = Dep
         raise HTTPException(status_code=503, detail="The TMS rate budget is busy; retry shortly.")
     except Exception as exc:
         db.rollback()
-        log.warning("eval_message_failed case=%s error=%s", cid, type(exc).__name__)
+        log.warning("eval_message_failed case=%s error=%s at=%s", cid, type(exc).__name__, _where(exc))
         raise HTTPException(status_code=500, detail="Could not process the message.")
     return JSONResponse({"messages": [{"text": m.text} for m in replies_out]})
 
@@ -1422,7 +1430,7 @@ def console_settings(request: Request, db: Session = Depends(get_db)) -> Respons
             breaks=s.enable_break_switch,
             sandbox_ready=bool(client) and s.enable_sandbox_tools,
             twilio_configured=bool(s.twilio_account_sid and s.twilio_auth_token and s.twilio_from_number),
-            llm_provider=("Gemini " + s.gemini_model) if s.gemini_api_key else (("Groq " + s.groq_model) if s.groq_api_key else "rules only (no model key)"),
+            llm_provider=("Gemini " + s.gemini_model) if s.gemini_api_key else "rules only (no model key)",
         ),
     )
 

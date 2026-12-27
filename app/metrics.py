@@ -225,8 +225,6 @@ def _cost_summary(db: Session, facts: list[dict[str, Any]], *, ops_cost_per_cont
     provider = "rules only"
     if s.gemini_api_key:
         provider = f"Gemini {s.gemini_model}"
-    elif s.groq_api_key:
-        provider = f"Groq {s.groq_model}"
     return {
         "llm_cost_inr": llm_cost,
         "ops_cost_inr": contacted * float(ops_cost_per_contact),

@@ -38,6 +38,8 @@ class Reading:
     slots_mentioned: list[str] = field(default_factory=list)
     slots_negated: list[str] = field(default_factory=list)
     asap: bool = False
+    day_options: list[int] = field(default_factory=list)   # every day/slot they mentioned positively
+    slot_options: list[str] = field(default_factory=list)
     no_return: bool = False
     handoff_reason: str | None = None
     confident: bool = True
@@ -196,7 +198,7 @@ _RTO_STRONG = _compile(
     "send it back|send this back|send back|take it back|take back|rto|cancel it|cancel this|cancel the order|cancel my order|cancel order|cancel the delivery|cancel delivery|cancel karo|cancel kar do|cancel kardo|cancel karna|cancel kar dijiye|cancel please|please cancel|"
     "want to cancel|want to return|changed my mind|not interested|no longer want|no longer required|not required anymore|not needed anymore|dont need it now|no longer need|dont need it anymore|dont want it anymore|dont want it any more|bought it elsewhere|bought elsewhere|refuse the parcel|refuse it|i refuse|reject it|"
     "order nahi kiya|order hi nahi kiya|order nahin kiya|order nhi kiya|order nahi kia|maine nahi mangaya|nahi mangwaya|nahi mangaya|mera order nahi|mera nahi hai|wapas le jao|wapas le jaao|wapas bhej do|wapas bhejo|wapas bhej|wapas kar do|wapas karo|wapas le jaiye|wapis bhej do|vapas bhej do|mann badal gaya|man badal gaya|maine nahi kiya|maine order nahi|maine to order nahi|order maine nahi|"
-    "ऑर्डर नहीं किया|ऑर्डर ही नहीं किया|ऑर्डर नही किया|आर्डर नहीं किया|नहीं मंगाया|नहीं मंगवाया|मेरा ऑर्डर नहीं|मेरा नहीं है|वापस ले जाइए|वापस ले जाओ|वापस भेज दीजिए|वापस भेज दो|वापस भेजो|वापस भेजिए|वापस कर दो|वापस कर दीजिए|वापिस भेज दो|वापिस ले जाओ|रद्द कीजिए|रद्द कर दो|रद्द कर दीजिए|रद्द करो|रद्द करें|कैंसल करो|कैंसल कर दो|कैंसल कर दीजिए|रिटर्न कर दो|रिटर्न करो|मन बदल गया|"
+    "ऑर्डर नहीं किया|ऑर्डर ही नहीं किया|ऑर्डर नही किया|आर्डर नहीं किया|नहीं मंगाया|नहीं मंगवाया|मेरा ऑर्डर नहीं|मेरा नहीं है|वापस ले जाइए|वापस ले जाओ|वापस भेज दीजिए|वापस भेज दो|वापस भेजो|वापस भेजिए|वापस कर दो|वापस कर दीजिए|वापिस भेज दो|वापिस ले जाओ|रद्द कीजिए|रद्द कर दो|रद्द कर दीजिए|रद्द करो|रद्द करें|कैंसिल कर दो|कैंसिल करो|कैंसिल कर दीजिए|कैंसिल करवा दो|कैंसल करो|कैंसल कर दो|कैंसल कर दीजिए|रिटर्न कर दो|रिटर्न करो|मन बदल गया|"
     "ஆர்டர் செய்யவில்லை|ஆர்டர் செய்யல|ஆர்டர் பண்ணல|ஆர்டர் இல்லை|என்னுடையது இல்லை|திருப்பி அனுப்புங்கள்|திருப்பி அனுப்புங்க|திருப்பி அனுப்பு|திருப்பி அனுப்பிவிடுங்கள்|திரும்ப அனுப்புங்கள்|திரும்ப அனுப்பு|திருப்பி எடுத்து*|ரத்து செய்யுங்கள்|ரத்து செய்|ரத்து பண்ணுங்க|கேன்சல் செய்யுங்கள்|கேன்சல் பண்ணுங்க|கேன்சல் பண்ணிடுங்க|cancel பண்ணுங்க|cancel பண்ணிடுங்க|cancel செய்யுங்கள்|return பண்ணுங்க|return பண்ணிடுங்க|ரிட்டர்ன் பண்ணுங்க|ரிட்டர்ன் பண்ணிடுங்க|order பண்ணவே இல்ல|order பண்ணல|order பண்ணவில்லை|order செய்யவில்லை|ஆர்டர் பண்ணவே இல்ல|ஆர்டர் பண்ணவில்லை|திருப்பி எடுங்க|திருப்பி அனுப்பிடுங்க|மனம் மாறி*"
 )
 _RTO_WORD = re.compile(r"^(?:please )?(?:return|cancel|rto|refuse|refused|रिटर्न|रद्द|कैंसल|ரத்து|ரிட்டர்ன்)(?: please)?$")
@@ -210,7 +212,7 @@ _PAY_ONLINE = _compile(
     "ऑनलाइन|फोन से भुगतान|फोन से पेमेंट|फोन से पैसे|जीपे|यूपीआई|प्रीपेड|पेमेंट लिंक|लिंक|कार्ड से|गूगल पे|फोन पे|पेटीएम|क्यूआर|"
     "ஆன்லைன்|ஆன்லைனில்|யுபிஐ|யூபிஐ|ப்ரீபெய்டு|லிங்க்|கூகுள் பே|போன்பே|கார்டு*|இணையத்தில்"
 )
-_NO_ONLINE = _compile("no online|not online|dont send link|no link|online nahi|online nhi|link mat|upi nahi|ऑनलाइन नहीं|லிங்க் வேண்டாம்|ஆன்லைன் வேண்டாம்")
+_NO_ONLINE = _compile("no online|not online|not paying online|wont pay online|dont want to pay online|cash only|only cash|cash hi dunga|dont send link|no link|online nahi|online nhi|link mat|upi nahi|ऑनलाइन नहीं|லிங்க் வேண்டாம்|ஆன்லைன் வேண்டாம்")
 _NO_CASH = _compile(
     "no cash|dont have cash|did not have cash|didnt have cash|do not have cash|not have cash|out of cash|no change|dont have change|cash nahi|cash nahin|cash nhi|cash khatam|paise nahi|paisa nahi|khule nahi|chutta nahi|"
     "नकद नहीं|कैश नहीं|पैसे नहीं|खुले नहीं|छुट्टे नहीं|பணம் இல்லை|பணம் இல்ல|கேஷ் இல்லை|காசு இல்லை|சில்லறை இல்லை"
@@ -232,9 +234,9 @@ _CONFIRM_QUESTION = _compile(
 )
 
 _YES = _words(
-    "yes yess yesss yeah yea yep yup ya y ok okay okk okie k sure cool pakka pucca hn hnn hmm thk done crct"
+    "yes yess yesss yeah yea yep yup ya y ok okay okk okie k sure proceed ahead cool pakka pucca hn hnn hmm thk done crct"
     " correct confirm confirmed confirming right fine absolutely definitely perfect agreed approved exactly done great haan han haa haanji ha hanji ji sahi theek thik thk bilkul chalega "
-    "हाँ हां हा जी सही ठीक बिल्कुल पक्का चलेगा कन्फर्म ஆம் ஆமாம் ஆமா சரி சரிதான் ஓகே உறுதி ஓகே கண்டிப்பாக பண்ணலாம் ஆமாங்க ஆமாம்ங்க சரிங்க சரியா ஓகேங்க ரைட்டு aama aamaa aamam seri sari"
+    "हाँ हां हा हांजी हाँजी जी सही ठीक बिल्कुल पक्का चलेगा कन्फर्म ஆம் ஆமாம் ஆமா சரி சரிதான் ஓகே உறுதி ஓகே கண்டிப்பாக பண்ணலாம் ஆமாங்க ஆமாம்ங்க சரிங்க சரியா ஓகேங்க கரெக்ட் கரெக்டு ம்ம் ம் ரைட்டு aama aamaa aamam seri sari"
 )
 _YES_FILLER = _words(
     "please pls plz thats that is its it this looks sounds good go ahead book do so all thank you thanks sir madam bhai bhaiya hai h he hain kar karo kardo karna dijiye dijie kijiye de dena boss works for me i with "
@@ -269,8 +271,8 @@ _COMMON = _words(
 # ---------------------------------------------------------------------------
 
 _SLOTS = {
-    "morning": _compile("morning|mornings|mrng|mrg|mornin|mrning|early morning|forenoon|subah|subha|subeh|savere|sawere|सुबह|सवेरे|காலை*|kaalai|kaalaila"),
-    "afternoon": _compile("afternoon|afternoons|noon|aftrnoon|after noon|lunch time|after lunch|lunch ke baad|lunch k baad|dopahar|dopehar|dopeher|duphar|dupahar|दोपहर|மதியம்|மத்தியானம்|பிற்பகல்*|மதிய*|madhiyam"),
+    "morning": _compile("before noon|morning|mornings|mrng|mrg|mornin|mrning|early morning|forenoon|subah|subha|subeh|savere|sawere|सुबह|सवेरे|காலை*|kaalai|kaalaila"),
+    "afternoon": _compile("afternoon|afternoons|noon|aftrnoon|after noon|lunch time|after lunch|lunch ke baad|lunch k baad|dopahar|dopehar|dopeher|duphar|dupahar|dphr|dophr|dopahr|dopehr|दोपहर|மதியம்|மத்தியானம்|பிற்பகல்*|மதிய*|madhiyam"),
     "evening": _compile("evening|evenings|evng|evg|eve|tonight|night|shaam|sham|shm|shyam|saam|raat|शाम|सायं|रात|மாலை*|சாயங்காலம்|சாயந்திரம்|இரவு*|maalai"),
 }
 _DAYS = [
@@ -443,6 +445,7 @@ def _read_when(text: str, today: date) -> Reading:
     slots = [s for s in slots if not (s.past and any(d.past for d in ms))]
 
     good_days = [d for d in days if not d.negated]
+    r.day_options = [int(d.value) for d in good_days]
     r.day_mentioned = bool(days)
     r.day_negated = any(d.negated for d in days)
     r.asap = bool(_ASAP.search(norm))
@@ -473,6 +476,7 @@ def _read_when(text: str, today: date) -> Reading:
         # "Day after tomorrow evening suits me, I get back that afternoon": the slot next to the day wins.
         beside = {str(s.value) for s in next_to(pick) if not s.negated}
         good_slots = list(beside) if len(beside) == 1 else good_slots
+    r.slot_options = list(good_slots)
     if len(good_slots) == 1:
         r.slot = good_slots[0]
     elif len(good_slots) > 1 and _CORRECTION.search(norm):
@@ -614,7 +618,7 @@ def rule_reading(text: str, today: date | None = None, *, default_language: str 
     if addr.line1 or addr.swap or addr.pincode:
         # Numbers in an address are not dates or times: read the timing from the other words only.
         when = _read_when(addr.other_text, today)
-        for name in ("day_offset", "day_requested", "day_adjusted", "day_negated", "day_mentioned", "slot", "slot_negated", "slots_mentioned", "slots_negated", "asap"):
+        for name in ("day_offset", "day_requested", "day_adjusted", "day_negated", "day_mentioned", "slot", "slot_negated", "day_options", "slot_options", "slots_mentioned", "slots_negated", "asap"):
             setattr(r, name, getattr(when, name))
     wants_when = r.day_offset is not None or r.slot is not None
     delivers = bool(_DELIVER.search(norm))

@@ -181,11 +181,13 @@ def parse_address_message(text: str, *, expecting: str | None = None) -> Address
                 part = rest.strip()
                 if not part or _is_chat(part):
                     continue
+            part = re.sub(r"^(?:ab|now|abhi|अब|இப்போ)\s+|\s+(?:me|mein|में|pe|par)\s+(?:rehta|rehti|rehte|rahta|रहता|रहती|रहते)\S*(?:\s+\S+)?$", "", part, flags=re.IGNORECASE)
             if not line_parts:
                 lead = _LEAD.match(part)
                 if lead and _LETTER.search(part[lead.end() :] + "x") and (re.search(r"\d", part[lead.end() :]) or _PLACE.search(part[lead.end() :])):
                     part = part[lead.end() :]
-            if first_number is not None and seen_parts < first_number and not _PLACE.search(part):
+            about = re.search(r"\b(?:wrong|incorrect|missing|galat|incomplete|adhura)\b|गलत|தவறு|தப்பு", part, re.IGNORECASE) and not re.search(r"\d", part)
+            if first_number is not None and seen_parts < first_number and (about or not _PLACE.search(part)):
                 other.append(part)  # "we shifted last month" before the actual address
                 continue
             when = parse_day(part, date.today())
