@@ -12,7 +12,7 @@ Last quarter a vendor retried a reschedule on Dellivery's TMS, and the courier g
 
 If a booking is wrong, the receipt shows which step broke, and one button corrects it.
 
-**Live:** LIVE_URL · **Desk:** LIVE_URL/login → *Enter as a judge* (no password)
+**Live:** https://raseed-pi.vercel.app · **Desk:** https://raseed-pi.vercel.app/login → *Enter as a judge* (no password)
 
 *Built for India AI Open, Round 2 (FDE). Dellivery is the brief's fictional client.*
 
