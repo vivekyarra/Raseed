@@ -5,7 +5,7 @@
   <div class="row between"><div><h1>Audit</h1><p class="muted">Compares our records with the TMS. Runs every day.</p></div><button class="btn primary" id="audit" type="button">Check now</button></div>
   <div class="card">
     <div class="row between"><div><div class="big-num">{{ open_count }}</div><div class="muted">{{ 'problem' if open_count == 1 else 'problems' }}</div></div>
-      <div class="muted">{% if last_run and last_run.ran_at %}{{ last_run.checked }} parcels checked, {{ last_run.ran_at|ago }}{% else %}Not run yet{% endif %}</div></div>
+      <div class="muted">{% if last_run and last_run.ran_at %}{{ last_run.checked }} parcels checked, {{ last_run.ran_at|ago }} ago{% else %}Not run yet{% endif %}</div></div>
   </div>
   {% if findings %}
   <div class="card scroll"><table><thead><tr><th>Parcel</th><th>Problem</th><th>Found</th><th></th></tr></thead><tbody>

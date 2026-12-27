@@ -1,66 +1,64 @@
 # How Raseed works
 
 ```
-TMS feed ──poll / webhook──▶ case ──▶ conversation ──▶ decision ──▶ outbox ──▶ TMS
-                                        ▲      │                       │         │
-                              chat / voice     └── console, takeover   └◀─ read-back ─┘
-                                                                          │
-                                                                       receipt
+Parcel fails ─▶ chat ─▶ understand ─▶ read back ─▶ customer says yes ─▶ save ─▶ send ─▶ check ─▶ receipt
+   (TMS)                 rules, then                                   (our DB)   (TMS)
+                         Gemini
 ```
 
-One FastAPI app, one Postgres database (SQLite locally). No queue and no worker.
+One Python app (FastAPI), one Postgres database. No queue and no background worker.
 
+## Where things are
 | File | Job |
 |---|---|
+| `app/conversation.py` | Decides the next step. **Start here** |
 | `app/nlu.py`, `app/address.py` | Read a message with rules |
-| `app/llm.py` | Ask Gemini when the rules don't know most of the words. Masked text only |
-| `app/conversation.py` | Decide the next step |
-| `app/replies.py` | The only words a customer can ever see from the agent |
-| `app/outbox.py` | Save, send, verify and recover every write |
-| `app/tms.py` | Rate limit, retries, one send per write |
-| `app/reminders.py` | Poll, webhook, one reminder, hand-off |
-| `app/receipt.py`, `app/auditor.py`, `app/metrics.py` | Proof, drift checks, numbers |
+| `app/llm.py` | Ask Gemini when the rules are not sure |
+| `app/replies.py` | Every sentence the agent can say |
+| `app/outbox.py` | Save, send, check and finish each change |
+| `app/tms.py` | Talk to the TMS: speed limit, retries |
+| `app/reminders.py` | New parcels, one reminder, scheduled job |
+| `app/receipt.py`, `app/auditor.py`, `app/metrics.py` | Receipt, daily check, numbers |
+| `app/routes_*.py` | Web pages and endpoints |
 | `app/fake_tms.py` | A TMS that fails on purpose, for tests |
 
-## One turn
-1. **STOP** is checked first, by code.
-2. Rules read the message. If they know fewer than 70% of the words, Gemini gives a second reading.
-3. Code picks the next step and replies from a fixed template.
-4. We read the change back once. Only an explicit yes goes further, and only rules can recognise a yes. The model cannot.
+## One message
+1. If it says STOP, we stop. Code checks this first.
+2. Rules read it. If they know fewer than 70% of the words, Gemini reads it too.
+3. Code chooses the next step and a fixed sentence.
+4. We read the change back. Only a clear yes goes further.
 
-## One write
-```
-yes ─▶ save decision + yes in one commit ─▶ send with its own key ─▶ read the shipment
-                                               │ no reply / 5xx           │ matches ─▶ verified ─▶ "Booked"
-                                               ▼                          │ differs ─▶ unknown
-                                            unknown ─▶ read the shipment first ─▶ retry with the SAME key
-```
-After 10 attempts a person is asked to look. The customer hears "booked" only after `verified`.
+**Gemini can suggest. It cannot say yes, change the TMS, or write to the customer.** It never sees an address message. Names, phones and pincodes are hidden.
 
-## What we learned about the TMS, and what it forced
-| We tested | Result | So we |
+## One change
+1. Save the change and the yes together, before we send anything.
+2. Send it once, with its own key.
+3. Read the parcel. If it matches, say "booked".
+4. No answer? Read the parcel first. If the change is not there, send again **with the same key**.
+
+After 10 tries, a person gets it.
+
+## What we learned from the TMS
+| We tested | It does | So we |
 |---|---|---|
-| Same key, different date | 200 with the **old** booking, nothing written | Give every decision its own key |
-| Same key, different shipment | 200 with the **other** shipment's booking | Put the shipment in the key, and never trust a 200 |
-| Book A, change to B, back to A | A key made from the content replays A and leaves B booked | Number the decisions instead |
-| Address or prepaid update | Status stays `NDR` | Go on to ask for a slot |
-| Re-attempt after a return | Accepted | Block it ourselves |
-| Any write after opt-out | 409, but the NDR stays open in the feed | Check opt-out before every message |
-| `valid: true` for a pincode | Only means six digits | Check `serviceable` |
-| 36 writes in a row | No lost replies | Built a fake TMS that loses them |
+| Same key, new date | Returns the old booking as a success | Use a new key for each decision |
+| Same key, other parcel | Returns the other parcel's booking | Put the parcel in the key, and always check |
+| Book A, then B, then A | A key made from the content leaves B booked | Number the decisions |
+| Change address or payment | Does not book a delivery | Ask for a day next |
+| Book after a return | Accepts it | Refuse it ourselves |
+| STOP | Blocks changes, but still lists the parcel | Check for STOP before every message |
 
-## Choices and what they cost
+## Choices
 | Choice | Why | Cost |
 |---|---|---|
-| Rules first, model second | Fast, free, testable, and private by default | New slang needs the model or a new phrase |
-| Fixed replies, no generated text | The agent cannot invent a discount or a link | Less chatty |
-| Finish the write inside the customer's request | No worker on free hosting | A reply can take seconds if the TMS is slow |
-| Postgres advisory lock per conversation | Two "yes" messages at once make one booking, across servers | One extra connection per turn |
-| Wait for the rate limit instead of failing | A slow booking beats a lost one | Up to a minute under heavy load |
-| Opt-out covers the phone number, but only the shipment in sandbox and grader chats | All sandbox test parcels share one phone number; one STOP would silence every test | Differs from production, on purpose |
+| Rules first, then AI | Fast, private, easy to test | New slang needs Gemini or a new rule |
+| Fixed sentences | Cannot promise money | Less chatty |
+| Finish inside the customer's request | No worker to pay for | A slow TMS makes a slow reply |
+| One lock per chat, in Postgres | Two yeses at once make one booking | One more connection |
+| Wait at the TMS speed limit | A late booking is better than a lost one | Up to a minute when busy |
 
-## Known limits
-- The scheduled job runs on GitHub Actions, which can be late. Reminders may be too. Bookings are not affected.
-- The sandbox never reports a delivery, so "delivered" is shown as not measurable.
-- Channels are a web chat and a browser call. Twilio phone calls are coded but untested on a real number.
-- The voice page depends on the browser's speech support; Chrome works best.
+## Limits
+- The scheduled job runs on GitHub, which can be late. Reminders can be late too. Bookings are not affected.
+- The sandbox does not report deliveries, so we count bookings, not deliveries.
+- STOP covers a phone number. In sandbox and grader chats it covers one parcel, because all test parcels share one phone.
+- Channels are a web chat and a browser call. Real WhatsApp is next.

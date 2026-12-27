@@ -430,6 +430,6 @@ def console_settings(request: Request, db: Session = Depends(get_db)) -> Respons
         ("AI reader", bool(s.gemini_api_key), "Gemini reads unclear messages. Private details are hidden first" if s.gemini_api_key else "Our rules read every message"),
         ("Grader endpoints", s.eval_enabled, "/api/eval"),
         ("Break switch", s.enable_break_switch, "Never touches grader chats"),
-        ("Scheduled job", bool(last), f"Last run {ago(last)}" if last else "Not run yet"),
+        ("Scheduled job", bool(last), f"Last run {ago(last)} ago" if last else "Not run yet"),
     ]
     return render_template("console_settings.html", _console_ctx(request, user, db, "settings", checks=checks))

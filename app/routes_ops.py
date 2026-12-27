@@ -47,16 +47,11 @@ def ops_cases(
 
 
 @router.get("/api/ops/cases/{case_id}")
-def ops_case_detail(
-    case_id: str,
-    reveal: int = 0,
-    user: dict[str, Any] = Depends(require_user_api),
-    db: Session = Depends(get_db),
-) -> JSONResponse:
+def ops_case_detail(case_id: str, user: dict[str, Any] = Depends(require_user_api), db: Session = Depends(get_db)) -> JSONResponse:
     case = db.get(Case, case_id)
     if case is None or case.mode == "eval":
         raise HTTPException(status_code=404, detail="Case not found")
-    return JSONResponse(_case_detail(db, case, user, reveal=bool(reveal)))
+    return JSONResponse(_case_detail(db, case, user))
 
 
 def _safe_receipt(db: Session, case: Case) -> None:

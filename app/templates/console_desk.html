@@ -58,7 +58,7 @@
         {% elif detail.holdout %}<span class="muted">Control group. We do not message this customer.</span>
         {% elif detail.human_hold %}
         <form id="reply" autocomplete="off"><input name="text" placeholder="Reply in {{ detail.language_name }}" aria-label="Reply" maxlength="1000"><button class="btn primary">Send</button><button class="btn" type="button" data-do="handback">Hand back</button></form>
-        {% else %}<div class="row between"><span class="muted">{{ 'This customer needs you.' if detail.needs_human else 'Raseed is replying.' }}</span><button class="btn {{ 'primary' if detail.needs_human }}" type="button" data-do="takeover">Take over</button></div>{% endif %}
+        {% else %}<div class="row between"><span class="muted">{{ 'This customer needs you.' if detail.needs_human else ('Done. Raseed answers if they write again.' if detail.closed_reason else 'Raseed is replying.') }}</span><button class="btn {{ 'primary' if detail.needs_human }}" type="button" data-do="takeover">Take over</button></div>{% endif %}
       </div>
     </section>
 
