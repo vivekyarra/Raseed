@@ -10,10 +10,10 @@
   const quick = document.getElementById("quick");
 
   const QUICK = {
-    en: ["Tomorrow morning works", "Yes, correct", "How do I confirm?", "STOP"],
-    hinglish: ["kal dopahar", "haan sahi hai", "STOP"],
-    hi: ["कल सुबह", "हाँ, सही है", "STOP"],
-    ta: ["நாளை காலை", "ஆம், சரி", "STOP"],
+    en: ["Tomorrow evening", "Yes", "Pay online", "STOP"],
+    hinglish: ["Kal shaam", "Haan", "Online pay karna hai", "STOP"],
+    hi: ["कल शाम", "हाँ", "ऑनलाइन भुगतान", "STOP"],
+    ta: ["நாளை மாலை", "ஆம்", "ஆன்லைனில் செலுத்த", "STOP"],
   };
 
   let lastSig = "";
@@ -21,7 +21,7 @@
   let optedOut = false;
 
   function toast(text, kind) {
-    const box = document.getElementById("toasts");
+    const box = document.querySelector(".toasts");
     if (!box) return;
     const el = document.createElement("div");
     el.className = "toast " + (kind || "err");
@@ -39,13 +39,10 @@
 
   function bubble(m) {
     const el = document.createElement("div");
-    el.className = "bubble " + (m.role === "customer" ? "customer" : (m.role === "operator" ? "operator" : "agent"));
-    const text = document.createElement("div");
-    text.textContent = m.text;
-    el.appendChild(text);
-    const t = document.createElement("span");
-    t.className = "time";
-    t.textContent = (m.role === "operator" ? "Delivery desk · " : (m.role === "customer" ? "You · " : "")) + fmtTime(m.at);
+    el.className = "msg " + m.role;
+    el.textContent = m.text;
+    const t = document.createElement("small");
+    t.textContent = (m.role === "operator" ? "Delivery desk · " : "") + fmtTime(m.at);
     el.appendChild(t);
     return el;
   }
@@ -55,7 +52,7 @@
     if (optedOut) {
       input.disabled = true;
       sendBtn.disabled = true;
-      input.placeholder = "You opted out. No more messages will be sent.";
+      input.placeholder = "You stopped messages";
     }
   }
 
@@ -70,7 +67,7 @@
     thread.innerHTML = "";
     if (!data.messages.length) {
       const n = document.createElement("div");
-      n.className = "chat-note";
+      n.className = "empty";
       n.textContent = "No messages yet.";
       thread.appendChild(n);
     }
@@ -86,8 +83,10 @@
     sendBtn.disabled = true;
     input.disabled = true;
     const typing = document.createElement("div");
-    typing.className = "bubble agent";
-    typing.textContent = "…";
+    typing.className = "msg agent";
+    typing.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    const mine = bubble({ role: "customer", text: value, at: new Date().toISOString() });
+    thread.appendChild(mine);
     thread.appendChild(typing);
     thread.scrollTop = thread.scrollHeight;
     try {

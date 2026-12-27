@@ -7,7 +7,7 @@ until an independent GET shows the expected state.
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import Any
 
 from sqlalchemy import func, select
@@ -22,7 +22,7 @@ from .messaging import (
     record_opt_out,
 )
 from .models import Case, Outbox
-from .policy import add_days, max_date as policy_max_date, nearest_valid, valid_offsets, ist_today
+from .policy import max_date as policy_max_date
 from .security import get_logger, log_event, utcnow
 from .tms import TmsClient, TmsResult, tms_for_case
 
@@ -233,61 +233,26 @@ def build_verified_reply(case: Case, outbox: Outbox, ship: dict[str, Any] | None
         text = replies.booked_reattempt(lang, d=payload.get("date"), slot=payload.get("slot", "morning"))
         return {"text": text, "language": lang, "kind": "booked"}
     if action == "address":
-        text = replies.address_updated(
-            lang, line1=payload.get("line1") or "", landmark=payload.get("landmark"), pincode=payload.get("pincode") or ""
-        )
+        text = replies.say("address_done", lang)
         return {"text": text + next_question, "language": lang, "kind": "address_updated"}
     if action == "prepaid":
         # A prepaid write is only verified when the TMS returned a link, so this is always theirs.
-        text = replies.prepaid_link(lang, payment_link=str((ship or {})["payment_link"]))
+        text = replies.say("link", lang, link=(ship or {})["payment_link"])
         return {"text": text + next_question, "language": lang, "kind": "payment_link"}
     if action == "rto":
-        return {"text": replies.rto_done(lang), "language": lang, "kind": "rto_done"}
+        return {"text": replies.say("rto_done", lang), "language": lang, "kind": "rto_done"}
     if action == "opt_out":
-        return {"text": replies.optout_done(lang), "language": lang, "kind": "optout_notice"}
+        return {"text": replies.say("stopped", lang), "language": lang, "kind": "optout_notice"}
     return None
 
 
-def _adjusted_for_error(payload: dict[str, Any]) -> tuple[str | None, str | None]:
-    today = ist_today()
-    if payload.get("date"):
-        try:
-            d = date.fromisoformat(str(payload["date"]))
-            off = (d - today).days
-            fixed, _ = nearest_valid(off, today)
-            valid = set(valid_offsets(today))
-            fixed = fixed if fixed in valid else max(valid)
-            return add_days(today, fixed).isoformat(), policy_max_date(today).isoformat()
-        except Exception:
-            pass
-    return None, policy_max_date(today).isoformat()
-
-
 def build_failed_reply(case: Case, outbox: Outbox, code: str | None, status: int | None) -> dict[str, Any] | None:
-    lang = _reply_lang(outbox, case)
-    code = (code or "").upper()
-    payload = jload(outbox.payload_json, {})
+    lang, code = _reply_lang(outbox, case), (code or "").upper()
     if code == "OPTED_OUT":
         return None
     if code == "RTO_BLOCKED":
-        text = {
-            "en": "This parcel is already marked for return, so I can't schedule a re-attempt. Nothing new was sent to the courier.",
-            "hinglish": "Yeh parcel already return ke liye mark hai, isliye main re-attempt schedule nahi kar sakta. Courier ko kuch naya nahi bheja gaya.",
-            "hi": "यह पार्सल पहले से रिटर्न के लिए चिह्नित है, इसलिए मैं दोबारा डिलीवरी तय नहीं कर सकता. कुरियर को कुछ नया नहीं भेजा गया.",
-            "ta": "இந்த பார்சல் ஏற்கனவே திருப்பி அனுப்புவதற்கு குறிக்கப்பட்டுள்ளது, எனவே மீண்டும் டெலிவரி பதிவு செய்ய முடியாது. கூரியருக்கு புதிதாக எதுவும் அனுப்பப்படவில்லை.",
-        }.get(lang, "This parcel is already marked for return, so I can't schedule a re-attempt.")
-        return {"text": text, "language": lang, "kind": "action_blocked"}
-    if code in {"SUNDAY", "BAD_DATE", "BAD_SLOT"}:
-        adj, mx = _adjusted_for_error(payload)
-        text = replies.tms_error_message(lang, code=code, max_date=mx, adjusted_date=adj)
-        return {"text": text, "language": lang, "kind": "tms_422"}
-    if code in {"BAD_PINCODE", "NOT_SERVICEABLE", "BAD_ADDRESS", "BAD_MODE"}:
-        text = replies.tms_error_message(lang, code=code, max_date=policy_max_date())
-        return {"text": text, "language": lang, "kind": "tms_422"}
-    if code == "NOT_FOUND":
-        return {"text": replies.handoff_message(lang, reason="not_found"), "language": lang, "kind": "handoff"}
-    text = replies.tms_error_message(lang, code=code, max_date=policy_max_date())
-    return {"text": text, "language": lang, "kind": "tms_error"}
+        return {"text": replies.say("after_rto", lang), "language": lang, "kind": "action_blocked"}
+    return {"text": replies.tms_error_message(lang, code, policy_max_date()), "language": lang, "kind": "tms_error"}
 
 
 def _merge_snapshot(case: Case, ship: dict[str, Any]) -> None:
@@ -373,7 +338,7 @@ def finalize_failed(
     if outbox.action == "opt_out":
         # STOP is absolute locally even if the TMS opt-out call itself failed.
         lang = _reply_lang(outbox, case)
-        outbox.pending_reply_json = jdump({"text": replies.optout_done(lang), "language": lang, "kind": "optout_notice"})
+        outbox.pending_reply_json = jdump({"text": replies.say("stopped", lang), "language": lang, "kind": "optout_notice"})
         record_opt_out(db, case, source="customer_stop")
     elif code_u == "OPTED_OUT":
         outbox.pending_reply_json = ""
@@ -436,7 +401,7 @@ def _refresh_receipt(db: Session, case: Case) -> None:
 def _set_pending_reply(outbox: Outbox, case: Case, kind: str = "confirming") -> None:
     lang = _reply_lang(outbox, case)
     if outbox.action == "opt_out":
-        payload = {"text": replies.optout_done(lang), "language": lang, "kind": "optout_notice"}
+        payload = {"text": replies.say("stopped", lang), "language": lang, "kind": "optout_notice"}
     else:
         understood = jload(outbox.understood_json, {}) or {}
         if understood.get("told_to_wait"):  # say it once, not on every recovery run
@@ -444,7 +409,7 @@ def _set_pending_reply(outbox: Outbox, case: Case, kind: str = "confirming") -> 
             return
         understood["told_to_wait"] = True
         outbox.understood_json = jdump(understood)
-        payload = {"text": replies.confirming_wait(lang), "language": lang, "kind": kind}
+        payload = {"text": replies.say("wait", lang), "language": lang, "kind": kind}
     outbox.pending_reply_json = jdump(payload)
 
 
@@ -697,7 +662,7 @@ def reconcile_outbox(db: Session, case: Case, outbox: Outbox, client: TmsClient)
             record_opt_out(db, case, source="customer_stop")
             if not outbox.pending_reply_json:
                 lang = _reply_lang(outbox, case)
-                outbox.pending_reply_json = jdump({"text": replies.optout_done(lang), "language": lang, "kind": "optout_notice"})
+                outbox.pending_reply_json = jdump({"text": replies.say("stopped", lang), "language": lang, "kind": "optout_notice"})
         db.commit()
         msg = deliver_pending_reply(db, case, outbox)
         db.commit()

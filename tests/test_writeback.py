@@ -115,7 +115,7 @@ def test_the_wait_message_is_sent_once_and_the_desk_is_told(start, fault):
     with SessionLocal() as db:
         for _ in range(9):
             recover_open_outboxes(db, case_id=c.id)
-        waits = [m for m in db.query(Message).filter(Message.case_id == c.id) if "double-checking" in m.text]
+        waits = [m for m in db.query(Message).filter(Message.case_id == c.id) if "still checking" in m.text]
         assert len(waits) == 1
         assert db.get(Case, c.id).needs_human and db.query(Outbox).filter(Outbox.case_id == c.id).one().attempts == 10
 

@@ -42,7 +42,7 @@ Courier marks an NDR → it lands in a spreadsheet → the desk phones the custo
 The last row is the one that ends the pilot if it goes wrong.
 
 ## Scope
-**In:** chat in English, Hinglish, Hindi and Tamil. New slot, address fix with pincode check, switch to online payment, return, opt-out. TMS write-back with proof. Desk console with takeover. One reminder. Browser voice call.
+**In:** chat in English, Hinglish, Hindi and Tamil. New slot, address fix with pincode check, switch to online payment, return, opt-out. TMS write-back with proof. Desk console with takeover. One reminder. Browser call.
 
 **Out, and why:**
 | Left out | Reason |

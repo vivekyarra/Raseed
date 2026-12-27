@@ -168,3 +168,18 @@ def test_replies_in_the_customers_language(start, lang, text, script):
 def test_brand_rules_are_enforced_in_code(start):
     c = start("COD_NOT_READY", brand="Demo Kiosk").say("send me a upi link", "yes")
     assert c.ship["payment_mode"] == "COD"
+
+
+def test_opening_question_fits_the_reason(start):
+    assert "landmark" in start("ADDRESS_ISSUE", remark="Could not locate, landmark needed").opening[0]
+    assert "pincode" in start("ADDRESS_ISSUE", remark="Pincode mismatch").opening[0]
+    assert "online" in start("COD_NOT_READY").opening[0]
+    c = start("ADDRESS_ISSUE", remark="Could not locate, landmark needed").say("SBI ATM", "yes")
+    assert c.ship["address"]["landmark"] == "SBI ATM" and c.ship["address"]["line1"] == "108, Civil Lines"
+
+
+def test_every_sentence_exists_in_four_languages_and_stays_short():
+    from app.replies import LANGS, SAY
+    for key, text in SAY.items():
+        assert set(text) == set(LANGS), key
+        assert all(len(t) <= 210 for t in text.values()), key

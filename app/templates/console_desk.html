@@ -1,169 +1,115 @@
-{% extends "console_base.html" %}
-{% block title %}Rescue desk · Raseed{% endblock %}
+{% extends "desk_base.html" %}
+{% block title %}Desk · Raseed{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <div class="kicker">Delivery desk</div>
-    <h1>NDR rescue queue</h1>
-    <div class="sub">
-      Every failed delivery in one list: who replied, what they agreed to, what we wrote to the TMS and what the TMS says now.
-      {% if mode == 'ops' %}Operations queue{% elif mode == 'pilot' %}Week-1 pilot queue{% elif mode == 'eval' %}Chats started through /api/eval, never counted in the metrics{% else %}Ops + pilot{% endif %}.
-    </div>
+{% set qs = '&'.join(['mode=' ~ mode, 'reason=' ~ reason, 'brand=' ~ (brand|urlencode), 'q=' ~ (q|urlencode)]) %}
+<div class="desk {{ 'is-case' if picked else 'is-list' }}">
+  <div class="kpis" id="kpis" data-live>
+    <div><b>{{ snap.counts.contacted }}</b>contacted</div>
+    <div><b>{{ snap.counts.replied }}</b>replied</div>
+    <div><b>{{ snap.counts.rescued }}</b>rescued</div>
+    <div><b>{{ snap.rates.rescue_rate_contacted|pct }}</b>rescue rate</div>
+    <div><b>{{ snap.median_resolution_min if snap.median_resolution_min is not none else '—' }}</b>min to resolve</div>
+    <div><b>{{ snap.cost.cost_per_rescue_inr|inr }}</b>per rescue</div>
   </div>
-  <div class="btn-row no-print">
-    <a class="btn {{ 'btn-primary' if mode == 'ops' else '' }}" href="/console?mode=ops">Ops</a>
-    <a class="btn {{ 'btn-primary' if mode == 'pilot' else '' }}" href="/console?mode=pilot">Pilot</a>
-    {% if eval_visible %}<a class="btn {{ 'btn-primary' if mode == 'eval' else '' }}" href="/console?mode=eval">Grader chats</a>{% endif %}
-    {% if not read_only %}
-    <button class="btn" type="button" id="btn-poll" title="Read the open NDR feed from the TMS and open a case for each new shipment">Poll TMS feed</button>
-    <button class="btn" type="button" id="btn-tick" title="Run recovery, reminders and the TMS poll once — the same job the cron runs">Run cron tick</button>
-    {% endif %}
-    <a class="btn" href="/play" target="_blank" rel="noopener">Try as customer ↗</a>
-  </div>
-</div>
 
-<div class="stats" id="live-stats" style="margin-bottom:.8rem">
-  <div class="stat"><div class="k">Open cases</div><div class="v">{{ counts.all }}</div><div class="h">{{ counts.open }} in progress · {{ counts.needs_human }} need a human</div></div>
-  <div class="stat accent"><div class="k">Rescued · verified re-attempts</div><div class="v">{{ snap.counts.rescued }}</div><div class="h">of {{ snap.counts.contacted }} contacted · {{ snap.rates.rescue_rate_contacted|pct }} rescue rate</div></div>
-  <div class="stat"><div class="k">Fixed, not booked</div><div class="v">{{ snap.counts.fixed_not_booked }}</div><div class="h">address or prepaid fixed without a slot — not counted as rescued</div></div>
-  <div class="stat"><div class="k">Opted out</div><div class="v">{{ counts.opted_out }}</div><div class="h">STOP is permanent on every channel</div></div>
-  <div class="stat"><div class="k">Cost per rescue</div><div class="v">{% if snap.cost and snap.cost.cost_per_rescue_inr is not none %}{{ snap.cost.cost_per_rescue_inr|inr }}{% else %}—{% endif %}</div><div class="h">{% if snap.cost %}{{ snap.cost.llm_calls }} model calls · cap ₹10{% else %}no cost data yet{% endif %}</div></div>
-  <div class="stat"><div class="k">Open audit findings</div><div class="v">{{ open_findings or 0 }}</div><div class="h"><a href="/console/audits">Open the auditor →</a></div></div>
-</div>
-
-<div class="tabs" id="live-tabs">
-  {% for key, label in buckets %}
-  <a class="{{ 'active' if bucket == key else '' }}" href="/console?mode={{ mode }}&bucket={{ key }}{% if reason %}&reason={{ reason }}{% endif %}{% if brand %}&brand={{ brand }}{% endif %}{% if q %}&q={{ q|urlencode }}{% endif %}">
-    {{ label }}<span class="count">{{ counts.get(key, 0) }}</span>
-  </a>
-  {% endfor %}
-</div>
-
-<form class="filterbar" method="get" action="/console" style="margin-bottom:.7rem">
-  <input type="hidden" name="mode" value="{{ mode }}">
-  <input type="hidden" name="bucket" value="{{ bucket }}">
-  <input type="search" name="q" value="{{ q }}" placeholder="Search AWB, name, phone, case id…" aria-label="Search cases">
-  <select name="reason" aria-label="Reason">
-    <option value="">All reasons</option>
-    {% for r in reasons %}<option value="{{ r }}" {{ 'selected' if reason == r else '' }}>{{ r.replace('_', ' ').title() }}</option>{% endfor %}
-  </select>
-  <select name="brand" aria-label="Brand">
-    <option value="">All brands</option>
-    {% for b in brands %}<option value="{{ b }}" {{ 'selected' if brand == b else '' }}>{{ b }}</option>{% endfor %}
-  </select>
-  <button class="btn" type="submit">Filter</button>
-  {% if q or reason or brand %}<a class="btn btn-ghost" href="/console?mode={{ mode }}&bucket={{ bucket }}">Clear</a>{% endif %}
-  <span class="spacer"></span>
-  <span class="hint live"><i></i>Live, refreshes every 10 seconds</span>
-</form>
-
-<div class="panel">
-  <div class="table-wrap">
-    <table class="data desk-table">
-      <thead>
-        <tr>
-          <th>Customer</th>
-          <th>Parcel</th>
-          <th>Why it failed</th>
-          <th>State</th>
-          <th>Last message</th>
-          <th>Write</th>
-          <th>Updated</th>
-        </tr>
-      </thead>
-      <tbody id="live-rows">
-      {% for c in cases %}
-      <tr class="row-click" data-href="/console/cases/{{ c.id }}">
-        <td class="cust-cell">
-          <div class="name">{{ c.customer_name_masked or '—' }}</div>
-          <div class="phone">{{ c.customer_phone_masked or '—' }}</div>
-          <div class="brandline">{{ c.brand or '—' }} · {{ c.language }}</div>
-        </td>
-        <td>
-          <div class="mono small">{{ c.awb }}</div>
-          {% if c.holdout %}<span class="chip chip-neutral" style="margin-top:.2rem">holdout</span>{% endif %}
-          {% if c.pilot %}<span class="chip chip-open" style="margin-top:.2rem">pilot</span>{% endif %}
-        </td>
-        <td class="small">{{ c.reason_code.replace('_', ' ').title() if c.reason_code else '—' }}</td>
-        <td>
-          <span class="chip chip-{{ c.state_class }}">{{ c.state_label }}</span>
-          {% if c.human_hold %}<div class="tiny muted" style="margin-top:.2rem">human hold</div>{% endif %}
-          {% if c.escalation_reason and c.needs_human %}<div class="tiny muted" style="margin-top:.2rem">{{ c.escalation_reason.replace('_', ' ') }}</div>{% endif %}
-        </td>
-        <td class="preview small">
-          {% if c.preview %}
-            <div class="clamp"><span class="who {{ c.preview_role }}">{{ c.preview_role }}</span>{{ c.preview }}</div>
-          {% else %}
-            <span class="muted">—</span>
-          {% endif %}
-        </td>
-        <td>
-          {% if c.outbox %}
-            <span class="outbox-pill {{ c.outbox.state }}">#{{ c.outbox.no }} {{ c.outbox.action }} · {{ c.outbox.state }}</span>
-          {% else %}
-            <span class="muted small">none</span>
-          {% endif %}
-        </td>
-        <td class="small nowrap" title="{{ c.updated_at }}">{{ c.updated_at|ago }}</td>
-      </tr>
-      {% else %}
-      <tr><td colspan="7">
-        <div class="empty">
-          <strong>No cases in this view yet.</strong>
-          Run the cron tick / poll the TMS feed, or seed the demo desk with <span class="mono">python -m scripts.seed_demo</span>. New to the desk? Open a seeded case from the “All” tab or try <a href="/play">a customer chat</a>.
+  <div class="panes" data-case="{{ detail.id if detail else '' }}" data-show="chat">
+    <section class="pane queue" aria-label="Queue">
+      <form class="filters" method="get" action="/console">
+        <input type="search" name="q" value="{{ q }}" placeholder="Search parcel, name or phone" aria-label="Search">
+        <div class="pair">
+          <select name="mode" aria-label="View" onchange="this.form.submit()">{% for k, l in modes %}<option value="{{ k }}" {{ 'selected' if mode == k }}>{{ l }}</option>{% endfor %}</select>
+          <select name="reason" aria-label="Reason" onchange="this.form.submit()"><option value="">Reason</option>{% for k, l in reasons.items() %}<option value="{{ k }}" {{ 'selected' if reason == k }}>{{ l }}</option>{% endfor %}</select>
+          <select name="brand" aria-label="Brand" onchange="this.form.submit()"><option value="">Brand</option>{% for b in brands %}<option {{ 'selected' if brand == b }}>{{ b }}</option>{% endfor %}</select>
         </div>
-      </td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
+        <input type="hidden" name="bucket" value="{{ bucket }}">
+        <div class="tabs" id="tabs" data-live>
+          {% for k, l in buckets %}<a href="/console?bucket={{ k }}&{{ qs }}" {% if bucket == k %}class="on"{% endif %}>{{ l }} {{ counts[k] }}</a>{% endfor %}
+        </div>
+      </form>
+      <div class="list" id="list" data-live>
+        {% for c in cases %}
+        <a class="item {{ 'on' if detail and detail.id == c.id }}" href="/console/cases/{{ c.id }}?bucket={{ bucket }}&{{ qs }}">
+          <span class="who">{{ c.customer_name_masked }}</span><time>{{ c.updated_at|ago }}</time>
+          <span class="muted small">{{ c.brand }} · {{ c.reason_code|reason }}</span><span class="tag {{ c.state_class }}">{{ c.state_label }}</span>
+          <span class="last">{{ c.preview }}</span>
+        </a>
+        {% else %}<div class="empty"><b>Nothing here</b>Try another filter.</div>{% endfor %}
+      </div>
+      <div class="filters" style="border-top:1px solid var(--line);border-bottom:0"><button class="btn" type="button" data-do="poll">Check TMS for new parcels</button></div>
+    </section>
+
+    {% if detail %}
+    {% set r = detail.receipt %}
+    <section class="pane chat" aria-label="Conversation">
+      <div class="pane-head">
+        <div style="min-width:0"><h1>{{ detail.customer_name }}</h1><div class="sub">{{ detail.customer_phone }} · {{ detail.language_name }} · {{ detail.city or '' }}</div></div>
+        <div class="row"><a class="btn only-phone" href="/console?bucket={{ bucket }}&{{ qs }}">Back</a>
+          <div class="switcher"><button type="button" class="on" data-do="show" data-pane="chat">Chat</button><button type="button" data-do="show" data-pane="receipt">Receipt</button></div>
+          <span id="state" data-live><span class="tag {{ detail.state_class }}">{{ detail.state_label }}</span></span>
+        </div>
+      </div>
+      <div class="thread" id="thread" data-live>
+        {% for m in detail.messages %}<div class="msg {{ m.role }}">{{ m.text }}<small>{{ {'operator': 'You · ', 'agent': 'Raseed · '}.get(m.role, '') }}{{ m.created_at|fmt_dt }}</small></div>
+        {% else %}<div class="empty"><b>No messages</b>{{ 'This parcel is in the control group.' if detail.holdout else '' }}</div>{% endfor %}
+      </div>
+      <div class="composer" id="composer" {% if not detail.human_hold %}data-live{% endif %}>
+        {% if detail.opted_out %}<span class="muted">Customer said STOP. Nobody can message them.</span>
+        {% elif detail.mode == 'eval' %}<span class="muted">Grader chat. Read only.</span>
+        {% elif detail.holdout %}<span class="muted">Control group. We do not message this customer.</span>
+        {% elif detail.human_hold %}
+        <form id="reply" autocomplete="off"><input name="text" placeholder="Reply in {{ detail.language_name }}" aria-label="Reply" maxlength="1000"><button class="btn primary">Send</button><button class="btn" type="button" data-do="handback">Hand back</button></form>
+        {% else %}<div class="row between"><span class="muted">{{ 'This customer needs you.' if detail.needs_human else ('Done. Raseed answers if they write again.' if detail.closed_reason else 'Raseed is replying.') }}</span><button class="btn {{ 'primary' if detail.needs_human }}" type="button" data-do="takeover">Take over</button></div>{% endif %}
+      </div>
+    </section>
+
+    <section class="pane receipt" aria-label="Receipt">
+      <div class="pane-head">
+        <h1>Receipt</h1>
+        <div class="row"><a class="btn only-phone" href="/console?bucket={{ bucket }}&{{ qs }}">Back</a>
+          <div class="switcher"><button type="button" data-do="show" data-pane="chat">Chat</button><button type="button" class="on" data-do="show" data-pane="receipt">Receipt</button></div>
+          <button class="btn only-wide" type="button" onclick="print()">Print</button></div>
+      </div>
+      <div class="paper-wrap">
+        <div id="paper" data-live>
+          {% include "_receipt.html" %}
+          {% if detail.mode != 'eval' and not detail.opted_out and not detail.holdout %}
+          <div class="actions">
+            {% if detail.open_write %}<button class="btn primary" type="button" data-do="recover">Finish this booking</button>{% endif %}
+            {% if detail.can_correct %}<button class="btn" type="button" data-do="fix">Correct this booking</button>{% endif %}
+            <button class="btn" type="button" data-do="refresh">Check TMS again</button>
+          </div>
+          {% endif %}
+          <details class="log"><summary>Timeline · {{ detail.events|length }}</summary>
+            <ol>{% for e in detail.events|reverse %}<li><time>{{ e.at|fmt_dt }}</time><span>{{ e.summary }}</span></li>{% endfor %}</ol>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    {% if detail.can_correct %}
+    <dialog id="fix" aria-labelledby="fix-title">
+      <form id="fix-form" method="dialog">
+        <h2 id="fix-title">Correct this booking</h2>
+        <label class="field">What is wrong?<select name="action" id="fix-action">{% for a in detail.correct_actions %}<option value="{{ a }}">{{ {'reattempt': 'Day or time', 'address': 'Address', 'prepaid': 'Payment', 'rto': 'Return the parcel'}[a] }}</option>{% endfor %}</select></label>
+        <div data-for="reattempt" class="row" style="align-items:end">
+          <label class="field" style="flex:1">Day<select name="date">{% for d in detail.days %}<option value="{{ d }}">{{ d|nice_date }}</option>{% endfor %}</select></label>
+          <label class="field" style="flex:1">Time<select name="slot"><option value="morning">9 am – 1 pm</option><option value="afternoon">1 – 5 pm</option><option value="evening">5 – 9 pm</option></select></label>
+        </div>
+        <div data-for="address" class="hidden" style="display:grid;gap:.9rem">
+          <label class="field">House and street<input name="line1" required></label>
+          <label class="field">Landmark<input name="landmark" required></label>
+          <label class="field">Pincode<input name="pincode" inputmode="numeric" pattern="[1-9][0-9]{5}" title="6 digits" required></label>
+        </div>
+        <p data-for="prepaid" class="muted hidden">The customer gets a payment link.</p>
+        <p data-for="rto" class="muted hidden">The parcel goes back to the brand. This is final.</p>
+        <div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-do="close">Cancel</button><button class="btn primary">Send correction</button></div>
+      </form>
+    </dialog>
+    {% endif %}
+    {% else %}
+    <section class="pane chat"><div class="empty"><b>Pick a parcel</b></div></section><section class="pane receipt"></section>
+    {% endif %}
   </div>
 </div>
-<p class="hint" style="margin-top:.5rem">Phone numbers, names and pincodes are masked on this screen. Open a case to reveal them (delivery-desk login only) or to see the full receipt.</p>
 {% endblock %}
-{% block page_scripts %}
-<script>
-(function () {
-  const R = window.Raseed;
-  document.getElementById('live-rows').addEventListener('click', function (ev) {
-    const tr = ev.target.closest('tr.row-click');
-    if (tr && !ev.target.closest('a, button')) { window.location.href = tr.dataset.href; }
-  });
-  // Keep the queue live without losing scroll position or filters.
-  setInterval(async function () {
-    if (document.hidden) { return; }
-    try {
-      const res = await fetch(window.location.href, { credentials: 'same-origin' });
-      if (!res.ok || res.redirected) { return; }
-      const next = new DOMParser().parseFromString(await res.text(), 'text/html');
-      ['live-stats', 'live-tabs', 'live-rows'].forEach(function (id) {
-        const a = document.getElementById(id), b = next.getElementById(id);
-        if (a && b && a.innerHTML !== b.innerHTML) { a.innerHTML = b.innerHTML; }
-      });
-    } catch (e) { /* offline for a moment: try again on the next tick */ }
-  }, 10000);
-  const poll = R.qs('#btn-poll');
-  if (poll) {
-    poll.addEventListener('click', async function () {
-      R.setBusy(poll, true, 'Polling…');
-      const res = await R.api('POST', '/api/ops/poll');
-      R.setBusy(poll, false);
-      if (!res.ok) { R.toast(res.detail, 'err'); return; }
-      const p = res.data.poll || {};
-      R.toast('Feed polled: ' + (p.created || 0) + ' new case(s), ' + (p.seen || 0) + ' seen' + (p.errors ? ', ' + p.errors + ' error(s)' : ''), 'ok');
-      setTimeout(function () { window.location.reload(); }, 700);
-    });
-  }
-  const tick = R.qs('#btn-tick');
-  if (tick) {
-    tick.addEventListener('click', async function () {
-      R.setBusy(tick, true, 'Running…');
-      const res = await R.api('POST', '/api/ops/cron/tick', { poll: true, recover: true, followups: true, mode: {{ mode|tojson if mode != 'all' else '"ops"' }} });
-      R.setBusy(tick, false);
-      if (!res.ok) { R.toast(res.detail, 'err'); return; }
-      R.toast('Cron tick done: recovery, reminders and poll ran.', 'ok');
-      setTimeout(function () { window.location.reload(); }, 800);
-    });
-  }
-})();
-</script>
-{% endblock %}
+{% block page_scripts %}<script src="/static/desk.js?v={{ version }}"></script>{% endblock %}

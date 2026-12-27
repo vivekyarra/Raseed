@@ -1,0 +1,22 @@
+{# The receipt: five steps from the customer's words to the TMS. Needs `r`. #}
+<article class="paper">
+  <header>
+    <div><div class="mono">{{ r.awb }}</div><div class="muted small">{{ r.brand }} · {{ r.header.reason_code|reason }}</div></div>
+    {% if r.broken_step %}<span class="stamp bad">CHECK</span>
+    {% elif r.needs_slot %}<span class="stamp wait">NEEDS A DAY</span>
+    {% elif r.latest_outbox and r.latest_outbox.state == 'verified' %}<span class="stamp">PROVED</span>
+    {% else %}<span class="stamp wait">OPEN</span>{% endif %}
+  </header>
+  <ol class="steps">
+    {% for s in r.steps %}
+    <li class="step {{ s.status }}">
+      <span class="dot">{{ {'ok': '✓', 'broken': '✕'}.get(s.status, s.n) }}</span>
+      <div>
+        <h3>{{ s.title }}</h3>
+        {% for line in s.lines %}<p {% if line.kind == 'key' %}class="mono"{% endif %}>{% if line.kind == 'quote' %}<q>{{ line.text }}</q>{% else %}{{ line.text }}{% endif %}</p>{% endfor %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if r.hint %}<p class="alert">{{ r.hint }}</p>{% endif %}
+</article>

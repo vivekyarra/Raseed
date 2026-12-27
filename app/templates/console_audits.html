@@ -1,115 +1,34 @@
-{% extends "console_base.html" %}
-{% block title %}Auditor · Raseed{% endblock %}
+{% extends "desk_base.html" %}
+{% block title %}Audit · Raseed{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <div class="kicker">Auditor · read-only</div>
-    <h1>Does the TMS agree with our receipts?</h1>
-    <div class="sub">The auditor only reads. It compares Raseed’s cases and outbox with the TMS shipment and timeline, and flags five things: duplicate bookings, drift, unreceipted changes, re-attempts after RTO, and opt-out leaks.</div>
+<div class="page">
+  <div class="row between"><div><h1>Audit</h1><p class="muted">Compares our records with the TMS. Runs every day.</p></div><button class="btn primary" id="audit" type="button">Check now</button></div>
+  <div class="card">
+    <div class="row between"><div><div class="big-num">{{ open_count }}</div><div class="muted">{{ 'problem' if open_count == 1 else 'problems' }}</div></div>
+      <div class="muted">{% if last_run and last_run.ran_at %}{{ last_run.checked }} parcels checked, {{ last_run.ran_at|ago }} ago{% else %}Not run yet{% endif %}</div></div>
   </div>
-  <div class="btn-row no-print">
-    {% if not read_only %}
-    <button class="btn btn-primary" type="button" id="btn-run-audit">Run audit now (up to 40)</button>
-    {% else %}
-    <span class="chip chip-neutral">read-only demo</span>
-    {% endif %}
-  </div>
-</div>
-
-{% if last_run and last_run.ran_at %}
-<div class="note-box" style="margin-bottom:.8rem">
-  Last run {{ last_run.ran_at|fmt_dt }}{% if last_run.by %} by {{ last_run.by }}{% endif %}:
-  checked <b>{{ last_run.checked }}</b> shipments · <b>{{ last_run.new }}</b> new · <b>{{ last_run.resolved }}</b> resolved · <b>{{ last_run.open }}</b> open.
-  {% if last_run.by_type %}By type: {% for k, v in last_run.by_type.items() %}<span class="mono small">{{ k }}={{ v }}</span>{% if not loop.last %} · {% endif %}{% endfor %}.{% endif %}
-  {% if last_run.errors %} <span style="color:var(--danger)">{{ last_run.errors|length }} read error(s): {{ last_run.errors[0] }}</span>{% endif %}
-</div>
-{% else %}
-<div class="note-box" style="margin-bottom:.8rem">No audit has been run on this deployment yet. The button reads Raseed cases that have a decision or an opt-out, fetches each shipment live from the TMS, and compares. It never writes.</div>
-{% endif %}
-
-<div class="tabs">
-  <a class="{{ 'active' if status == 'open' else '' }}" href="/console/audits?status=open">Open</a>
-  <a class="{{ 'active' if status == 'resolved' else '' }}" href="/console/audits?status=resolved">Resolved</a>
-  <a class="{{ 'active' if status == 'all' else '' }}" href="/console/audits?status=all">All</a>
-</div>
-
-<div class="panel">
-  <div class="table-wrap">
-    <table class="data">
-      <thead><tr><th>Severity</th><th>Type</th><th>Finding</th><th>Parcel</th><th>Raised</th><th>Status</th><th></th></tr></thead>
-      <tbody>
-      {% for f in findings %}
-      <tr>
-        <td><span class="chip chip-{{ 'broken' if f.severity in ('high', 'critical') else ('pending' if f.severity == 'medium' else 'neutral') }}">{{ f.severity }}</span></td>
-        <td class="mono small">{{ f.type }}</td>
-        <td class="small" style="max-width:460px">
-          <div>{{ f.summary }}</div>
-          {% if f.detail %}
-          <details style="margin-top:.2rem"><summary class="tiny muted" style="cursor:pointer">detail</summary>
-            <pre class="tiny mono wrap" style="white-space:pre-wrap;margin:.25rem 0 0">{{ f.detail|tojson(indent=1) }}</pre>
-          </details>
-          {% endif %}
-        </td>
-        <td class="small">
-          <div class="mono">{{ f.awb }}</div>
-          {% if f.case_id %}<a class="tiny" href="/console/cases/{{ f.case_id }}">open case →</a>{% endif %}
-        </td>
-        <td class="small nowrap">{{ f.created_at|fmt_dt }}</td>
-        <td>
-          {% if f.status == 'open' %}<span class="chip chip-broken">open</span>{% else %}<span class="chip chip-ok">resolved</span>{% if f.resolved_at %}<div class="tiny muted">{{ f.resolved_at|fmt_dt }}</div>{% endif %}{% endif %}
-        </td>
-        <td>
-          {% if f.status == 'open' %}
-          <button class="btn btn-sm resolve-btn" type="button" data-id="{{ f.id }}" title="Mark this finding resolved without changing the TMS">Resolve</button>
-          {% endif %}
-        </td>
-      </tr>
-      {% else %}
-      <tr><td colspan="7">
-        <div class="empty">
-          <strong>{{ 'No open findings.' if status == 'open' else 'Nothing here yet.' }}</strong>
-          {% if status == 'open' %}Either the audit has not run yet, or every checked shipment agrees with its receipt.{% endif %}
-        </div>
-      </td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<div class="grid grid-3" style="margin-top:.9rem">
-  <div class="feature"><div class="n">DUPLICATE</div><h3>Two bookings or one decision sent twice</h3><p>Two verified re-attempts on one parcel, a second re-attempt after RTO, or a timeline that shows more re-attempt events than our verified decisions.</p></div>
-  <div class="feature"><div class="n">DRIFT</div><h3>TMS no longer matches the receipt</h3><p>A verified decision whose shipment state changed underneath us — someone moved the date or cancelled it outside Raseed.</p></div>
-  <div class="feature"><div class="n">UNRECEIPTED</div><h3>Change without a decision</h3><p>The TMS shows a re-attempt or prepaid switch that has no matching verified write in our outbox.</p></div>
-  <div class="feature"><div class="n">RTO_REATTEMPT</div><h3>Re-attempt after RTO</h3><p>RTO is confirmed and a re-attempt still exists. Our own outbox blocks this locally even though the TMS would accept it.</p></div>
-  <div class="feature"><div class="n">OPT_OUT_LEAK</div><h3>Message after STOP</h3><p>An outbound message was logged after the customer opted out. Only the single opt-out confirmation is allowed.</p></div>
-  <div class="feature"><div class="n">READ-ONLY</div><h3>It cannot make things worse</h3><p>The auditor only calls GET endpoints. It raises and resolves its own findings; it never writes to the TMS and never edits a receipt.</p></div>
+  {% if findings %}
+  <div class="card scroll"><table><thead><tr><th>Parcel</th><th>Problem</th><th>Found</th><th></th></tr></thead><tbody>
+    {% for f in findings %}<tr><td class="mono">{% if f.case_id %}<a href="/console/cases/{{ f.case_id }}">{{ f.awb }}</a>{% else %}{{ f.awb }}{% endif %}</td><td>{{ f.summary }}</td><td class="muted">{{ f.created_at|ago }}</td>
+      <td class="num">{% if f.status == 'open' %}<button class="btn" type="button" data-resolve="{{ f.id }}">Done</button>{% else %}<span class="tag ok">Done</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% endif %}
+  <div class="card"><h2>What it looks for</h2>
+    <div class="scroll"><table>
+      <tr><th scope="row">Double booking</th><td>More bookings in the TMS than customers agreed to</td></tr>
+      <tr><th scope="row">Changed</th><td>The TMS no longer matches the receipt</td></tr>
+      <tr><th scope="row">No receipt</th><td>A change in the TMS that we did not make</td></tr>
+      <tr><th scope="row">After STOP</th><td>A message sent after the customer said STOP</td></tr>
+    </table></div></div>
 </div>
 {% endblock %}
-{% block page_scripts %}
-<script>
+{% block page_scripts %}<script>
 (function () {
-  const R = window.Raseed;
-  const run = document.getElementById('btn-run-audit');
-  if (run) {
-    run.addEventListener('click', async function () {
-      R.setBusy(run, true, 'Reading shipments & comparing…');
-      const res = await R.api('POST', '/api/ops/audits/run', { limit: 40 });
-      R.setBusy(run, false);
-      if (!res.ok) { R.toast(res.detail, 'err'); return; }
-      R.toast('Checked ' + res.data.checked + ' · ' + res.data.new + ' new · ' + res.data.resolved + ' resolved · ' + res.data.open + ' open', 'ok');
-      setTimeout(function () { window.location.reload(); }, 800);
-    });
-  }
-  R.qsa('.resolve-btn').forEach(function (b) {
-    b.addEventListener('click', async function () {
-      R.setBusy(b, true, '…');
-      const res = await R.api('POST', '/api/ops/audits/' + encodeURIComponent(b.dataset.id) + '/resolve');
-      if (!res.ok) { R.setBusy(b, false); R.toast(res.detail, 'err'); return; }
-      R.toast('Finding marked resolved', 'ok');
-      setTimeout(function () { window.location.reload(); }, 400);
-    });
+  const R = window.Raseed, b = document.getElementById("audit");
+  b.addEventListener("click", async () => {
+    const out = await R.run(b, "Checking…", () => R.api("POST", "/api/ops/audits/run", { limit: 15 }));
+    if (out) { R.toast(out.checked + " parcels checked, " + out.open + " problems"); setTimeout(() => location.reload(), 1000); }
   });
+  document.querySelectorAll("[data-resolve]").forEach((x) => x.addEventListener("click", async () => { if (await R.api("POST", "/api/ops/audits/" + x.dataset.resolve + "/resolve")) location.reload(); }));
 })();
-</script>
-{% endblock %}
+</script>{% endblock %}

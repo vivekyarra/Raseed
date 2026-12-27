@@ -22,13 +22,11 @@ SCRIPTS = {
 }
 
 
-def main() -> int:
-    base = sys.argv[1].rstrip("/")
+def seed(base: str) -> None:
     with httpx.Client(base_url=base, timeout=150, follow_redirects=True) as http:
         http.post("/login/demo")
         page = http.get("/console").text
-        token = re.search(r'csrf[^>]*content="([^"]+)"|data-csrf="([^"]+)"|csrf["\']?\s*[:=]\s*["\']([^"\']+)', page)
-        http.headers["x-csrf-token"] = next(g for g in token.groups() if g)
+        http.headers["x-csrf-token"] = re.search(r'csrf-token" content="([^"]+)', page).group(1)
         for mode in ("ops", "pilot"):
             for _ in range(2):
                 r = http.post("/api/ops/cron/tick", json={"poll": True, "recover": False, "followups": False, "mode": mode, "max_new": 8})
@@ -48,7 +46,11 @@ def main() -> int:
                     if r.status_code != 200:
                         print("  ", detail["awb"], r.status_code, r.text[:100])
                         time.sleep(5)
-                print(mode, detail["awb"], detail["reason_code"], len(options[n % len(options)]), "messages", flush=True)
+                print(mode, detail["awb"], detail["reason_code"], flush=True)
+
+
+def main() -> int:
+    seed(sys.argv[1].rstrip("/"))
     return 0
 
 

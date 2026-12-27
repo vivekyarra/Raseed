@@ -14,8 +14,7 @@ PAGES = ["/", "/login", "/play", "/health", "/console", "/console?mode=pilot", "
 @pytest.fixture
 def judge(web):
     web.post("/login/demo")
-    token = re.search(r'csrf[^>]*content="([^"]+)"|data-csrf="([^"]+)"|csrf["\']?\s*[:=]\s*["\']([^"\']+)', web.get("/console").text)
-    web.headers["x-csrf-token"] = next(g for g in token.groups() if g)
+    web.headers["x-csrf-token"] = re.search(r'csrf-token" content="([^"]+)', web.get("/console").text).group(1)
     yield web
     web.headers.pop("x-csrf-token", None)
     web.cookies.clear()
@@ -156,3 +155,14 @@ def test_the_audit_finds_nothing_wrong_after_a_clean_booking(start):
     with SessionLocal() as db:
         out = run_audit(db, TmsClient(c.tenant["api_key"]), limit=5)
     assert (out["checked"], out["open"]) == (1, 0)
+
+
+def test_the_break_demo_gets_what_it_shows(judge, ops_case):
+    from app.security import chat_token
+    judge.post(f"/api/chat/{chat_token(ops_case.id)}/messages", json={"text": "yes"})
+    detail = judge.get(f"/api/ops/cases/{ops_case.id}").json()
+    assert detail["tms_bookings"] == 1 and detail["outboxes"][0]["state"] == "verified" and detail["chat_url"]
+    page = judge.get(f"/console/cases/{ops_case.id}").text
+    for needed in ('id="fix-form"', 'data-do="fix"', "PROVED", "tomorrow morning"):
+        assert needed in page
+    assert any(c["id"] == ops_case.id for c in judge.get("/api/ops/cases").json()["cases"])

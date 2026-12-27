@@ -175,10 +175,8 @@ def deliver_agent_message(
 ) -> Message | None:
     """Save and 'send' a message after all opt-out / takeover guards.
 
-    Customer channels are simulated as stored messages in this build (plus
-    optional SMS via Twilio in production). Guards here are the single choke
-    point: nothing goes out after STOP, and the agent stays silent during human
-    takeover.
+    Every message to a customer goes through here, so these rules cannot be skipped:
+    nothing after STOP, and the agent stays silent while a person holds the chat.
     """
     if not text:
         return None

@@ -29,14 +29,14 @@
 
   if (!Recognition) {
     document.getElementById("voice-support").textContent =
-      "This browser has no speech recognition, so use the text box below (or open this page in Chrome/Edge for voice). Speech synthesis and the same agent still work.";
+      "This browser cannot listen. Type below, or use Chrome.";
   }
   if (!synth) {
-    document.getElementById("voice-support").textContent += " Speech output is not available in this browser.";
+    document.getElementById("voice-support").textContent += " No sound in this browser.";
   }
 
   function setStatus(text) { statusEl.textContent = text; }
-  function setOrb(cls) { orb.className = "voice-orb" + (cls ? " " + cls : ""); }
+  function setOrb(cls) { orb.className = "orb" + (cls ? " " + cls : ""); }
 
   function pickVoice() {
     if (!synth) return null;
@@ -65,10 +65,8 @@
 
   function addBubble(m) {
     const el = document.createElement("div");
-    el.className = "bubble " + (m.role === "customer" ? "customer" : (m.role === "operator" ? "operator" : "agent"));
-    const t = document.createElement("div");
-    t.textContent = m.text;
-    el.appendChild(t);
+    el.className = "msg " + m.role;
+    el.textContent = m.text;
     transcript.appendChild(el);
     transcript.scrollTop = transcript.scrollHeight;
   }
@@ -84,7 +82,7 @@
     data.messages.forEach(addBubble);
     optedOut = !!(data.opted_out || data.state === "opted_out");
     if (optedOut) {
-      setStatus("You opted out. No more messages will be sent.");
+      setStatus("You stopped messages");
       startBtn.disabled = true;
       textInput.disabled = true;
       form.querySelector("button").disabled = true;
@@ -106,10 +104,10 @@
       renderAll(full);
       const fresh = (data.messages || []).map(function (m) { return m.text; }).join(" ");
       if (fresh && active) {
-        setStatus("Agent is speaking…");
+        setStatus("Speaking…");
         speak(fresh, function () { if (active && !optedOut) startListening(); });
       } else if (optedOut) {
-        if (!synth || !fresh) setStatus("You opted out. No more messages will be sent.");
+        if (!synth || !fresh) setStatus("You stopped messages");
       }
       return full;
     } catch (e) {
@@ -128,21 +126,21 @@
     recog.maxAlternatives = 1;
     recog.continuous = false;
     setOrb("listening");
-    setStatus("Listening… speak after the tone.");
+    setStatus("Listening…");
     recog.onresult = function (ev) {
       const said = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
       if (said) send(said);
     };
     recog.onerror = function (ev) {
-      if (ev.error === "no-speech") { setStatus("I did not hear anything. Tap the orb to speak, or type below."); }
+      if (ev.error === "no-speech") { setStatus("Tap to speak"); }
       else if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
-        setStatus("Microphone permission was blocked. Type below instead.");
+        setStatus("Microphone blocked. Type below.");
         active = false; setOrb(""); endBtn.disabled = true; startBtn.disabled = false;
-      } else { setStatus("Could not listen (" + ev.error + "). Tap the orb to try again, or type below."); }
+      } else { setStatus("Tap to try again"); }
       setOrb(active ? "" : "");
     };
     recog.onend = function () { if (active && !busy) setOrb(""); };
-    try { recog.start(); } catch (e) { setStatus("Tap the orb to speak, or type below."); }
+    try { recog.start(); } catch (e) { setStatus("Tap to speak"); }
   }
 
   async function startCall() {
@@ -156,7 +154,7 @@
     spokenIds = data.messages.filter(function (m) { return m.role === "agent" || m.role === "operator"; }).map(function (m) { return m.id; });
     const agentMsgs = data.messages.filter(function (m) { return m.role === "agent" || m.role === "operator"; });
     const opening = agentMsgs.length ? agentMsgs[agentMsgs.length - 1].text : "Hello, this is the delivery desk.";
-    setStatus("Agent is speaking…");
+    setStatus("Speaking…");
     speak(opening, function () { if (active && !optedOut) startListening(); });
   }
 
@@ -167,7 +165,7 @@
     setOrb("");
     endBtn.disabled = true;
     startBtn.disabled = optedOut;
-    setStatus("Call ended. You can start it again or type below.");
+    setStatus("Call ended");
   }
 
   orb.addEventListener("click", function () {
@@ -196,7 +194,7 @@
   fetchHistory().then(function (data) {
     renderAll(data);
     lastIds = data.messages.map(function (m) { return m.id; }).join(",");
-    if (!data.messages.length) setStatus("Press “Start call” and the desk will speak first.");
+    if (!data.messages.length) setStatus("Tap to start");
   }).catch(function () {});
   setInterval(poll, 5000);
 })();

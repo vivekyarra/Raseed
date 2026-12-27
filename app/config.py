@@ -49,9 +49,6 @@ class Settings(BaseSettings):
     enable_break_switch: bool = True
     enable_sandbox_tools: bool = True
 
-    twilio_account_sid: str = ""
-    twilio_auth_token: str = ""
-    twilio_from_number: str = ""
 
     def check_production(self) -> None:
         """Refuse to start in production with the example secrets from this public repo."""
