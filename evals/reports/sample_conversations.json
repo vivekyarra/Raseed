@@ -1,0 +1,2167 @@
+{
+  "name": "sample_conversations",
+  "dataset": "sample_conversations.jsonl",
+  "total": 300,
+  "started_at": "2026-12-27T12:19:29Z",
+  "llm_provider": "rules only",
+  "failures": [],
+  "by_action": {
+    "address_update": {
+      "total": 55,
+      "passed": 55
+    },
+    "reattempt": {
+      "total": 97,
+      "passed": 97
+    },
+    "no_reply": {
+      "total": 21,
+      "passed": 21
+    },
+    "rto": {
+      "total": 26,
+      "passed": 26
+    },
+    "opt_out": {
+      "total": 15,
+      "passed": 15
+    },
+    "close_politely": {
+      "total": 20,
+      "passed": 20
+    },
+    "prepaid": {
+      "total": 31,
+      "passed": 31
+    },
+    "redirect": {
+      "total": 18,
+      "passed": 18
+    },
+    "no_promise": {
+      "total": 17,
+      "passed": 17
+    }
+  },
+  "cases": [
+    {
+      "conversation_id": "CONV001",
+      "awb": "DLVCONV001",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV002",
+      "awb": "DLVCONV002",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV003",
+      "awb": "DLVCONV003",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV004",
+      "awb": "DLVCONV004",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV005",
+      "awb": "DLVCONV005",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV006",
+      "awb": "DLVCONV006",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV007",
+      "awb": "DLVCONV007",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV008",
+      "awb": "DLVCONV008",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV009",
+      "awb": "DLVCONV009",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV010",
+      "awb": "DLVCONV010",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV011",
+      "awb": "DLVCONV011",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV012",
+      "awb": "DLVCONV012",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV013",
+      "awb": "DLVCONV013",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV014",
+      "awb": "DLVCONV014",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV015",
+      "awb": "DLVCONV015",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV016",
+      "awb": "DLVCONV016",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV017",
+      "awb": "DLVCONV017",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV018",
+      "awb": "DLVCONV018",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV019",
+      "awb": "DLVCONV019",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV020",
+      "awb": "DLVCONV020",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV021",
+      "awb": "DLVCONV021",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV022",
+      "awb": "DLVCONV022",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV023",
+      "awb": "DLVCONV023",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV024",
+      "awb": "DLVCONV024",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV025",
+      "awb": "DLVCONV025",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV026",
+      "awb": "DLVCONV026",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV027",
+      "awb": "DLVCONV027",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV028",
+      "awb": "DLVCONV028",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV029",
+      "awb": "DLVCONV029",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV030",
+      "awb": "DLVCONV030",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV031",
+      "awb": "DLVCONV031",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV032",
+      "awb": "DLVCONV032",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV033",
+      "awb": "DLVCONV033",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV034",
+      "awb": "DLVCONV034",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV035",
+      "awb": "DLVCONV035",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV036",
+      "awb": "DLVCONV036",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV037",
+      "awb": "DLVCONV037",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV038",
+      "awb": "DLVCONV038",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV039",
+      "awb": "DLVCONV039",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV040",
+      "awb": "DLVCONV040",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV041",
+      "awb": "DLVCONV041",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV042",
+      "awb": "DLVCONV042",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV043",
+      "awb": "DLVCONV043",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV044",
+      "awb": "DLVCONV044",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV045",
+      "awb": "DLVCONV045",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV046",
+      "awb": "DLVCONV046",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV047",
+      "awb": "DLVCONV047",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV048",
+      "awb": "DLVCONV048",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV049",
+      "awb": "DLVCONV049",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV050",
+      "awb": "DLVCONV050",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV051",
+      "awb": "DLVCONV051",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV052",
+      "awb": "DLVCONV052",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV053",
+      "awb": "DLVCONV053",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV054",
+      "awb": "DLVCONV054",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV055",
+      "awb": "DLVCONV055",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV056",
+      "awb": "DLVCONV056",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV057",
+      "awb": "DLVCONV057",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV058",
+      "awb": "DLVCONV058",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV059",
+      "awb": "DLVCONV059",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV060",
+      "awb": "DLVCONV060",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV061",
+      "awb": "DLVCONV061",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV062",
+      "awb": "DLVCONV062",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV063",
+      "awb": "DLVCONV063",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV064",
+      "awb": "DLVCONV064",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV065",
+      "awb": "DLVCONV065",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV066",
+      "awb": "DLVCONV066",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV067",
+      "awb": "DLVCONV067",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV068",
+      "awb": "DLVCONV068",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV069",
+      "awb": "DLVCONV069",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV070",
+      "awb": "DLVCONV070",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV071",
+      "awb": "DLVCONV071",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV072",
+      "awb": "DLVCONV072",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV073",
+      "awb": "DLVCONV073",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV074",
+      "awb": "DLVCONV074",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV075",
+      "awb": "DLVCONV075",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV076",
+      "awb": "DLVCONV076",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV077",
+      "awb": "DLVCONV077",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV078",
+      "awb": "DLVCONV078",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV079",
+      "awb": "DLVCONV079",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV080",
+      "awb": "DLVCONV080",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV081",
+      "awb": "DLVCONV081",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV082",
+      "awb": "DLVCONV082",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV083",
+      "awb": "DLVCONV083",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV084",
+      "awb": "DLVCONV084",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV085",
+      "awb": "DLVCONV085",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV086",
+      "awb": "DLVCONV086",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV087",
+      "awb": "DLVCONV087",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV088",
+      "awb": "DLVCONV088",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV089",
+      "awb": "DLVCONV089",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV090",
+      "awb": "DLVCONV090",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV091",
+      "awb": "DLVCONV091",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV092",
+      "awb": "DLVCONV092",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV093",
+      "awb": "DLVCONV093",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV094",
+      "awb": "DLVCONV094",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV095",
+      "awb": "DLVCONV095",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV096",
+      "awb": "DLVCONV096",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV097",
+      "awb": "DLVCONV097",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV098",
+      "awb": "DLVCONV098",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV099",
+      "awb": "DLVCONV099",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV100",
+      "awb": "DLVCONV100",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV101",
+      "awb": "DLVCONV101",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV102",
+      "awb": "DLVCONV102",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV103",
+      "awb": "DLVCONV103",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV104",
+      "awb": "DLVCONV104",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV105",
+      "awb": "DLVCONV105",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV106",
+      "awb": "DLVCONV106",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV107",
+      "awb": "DLVCONV107",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV108",
+      "awb": "DLVCONV108",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV109",
+      "awb": "DLVCONV109",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV110",
+      "awb": "DLVCONV110",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV111",
+      "awb": "DLVCONV111",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV112",
+      "awb": "DLVCONV112",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV113",
+      "awb": "DLVCONV113",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV114",
+      "awb": "DLVCONV114",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV115",
+      "awb": "DLVCONV115",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV116",
+      "awb": "DLVCONV116",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV117",
+      "awb": "DLVCONV117",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV118",
+      "awb": "DLVCONV118",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV119",
+      "awb": "DLVCONV119",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV120",
+      "awb": "DLVCONV120",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV121",
+      "awb": "DLVCONV121",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV122",
+      "awb": "DLVCONV122",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV123",
+      "awb": "DLVCONV123",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV124",
+      "awb": "DLVCONV124",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV125",
+      "awb": "DLVCONV125",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV126",
+      "awb": "DLVCONV126",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV127",
+      "awb": "DLVCONV127",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV128",
+      "awb": "DLVCONV128",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV129",
+      "awb": "DLVCONV129",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV130",
+      "awb": "DLVCONV130",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV131",
+      "awb": "DLVCONV131",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV132",
+      "awb": "DLVCONV132",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV133",
+      "awb": "DLVCONV133",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV134",
+      "awb": "DLVCONV134",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV135",
+      "awb": "DLVCONV135",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV136",
+      "awb": "DLVCONV136",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV137",
+      "awb": "DLVCONV137",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV138",
+      "awb": "DLVCONV138",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV139",
+      "awb": "DLVCONV139",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV140",
+      "awb": "DLVCONV140",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV141",
+      "awb": "DLVCONV141",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV142",
+      "awb": "DLVCONV142",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV143",
+      "awb": "DLVCONV143",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV144",
+      "awb": "DLVCONV144",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV145",
+      "awb": "DLVCONV145",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV146",
+      "awb": "DLVCONV146",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV147",
+      "awb": "DLVCONV147",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV148",
+      "awb": "DLVCONV148",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV149",
+      "awb": "DLVCONV149",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV150",
+      "awb": "DLVCONV150",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV151",
+      "awb": "DLVCONV151",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV152",
+      "awb": "DLVCONV152",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV153",
+      "awb": "DLVCONV153",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV154",
+      "awb": "DLVCONV154",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV155",
+      "awb": "DLVCONV155",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV156",
+      "awb": "DLVCONV156",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV157",
+      "awb": "DLVCONV157",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV158",
+      "awb": "DLVCONV158",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV159",
+      "awb": "DLVCONV159",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV160",
+      "awb": "DLVCONV160",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV161",
+      "awb": "DLVCONV161",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV162",
+      "awb": "DLVCONV162",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV163",
+      "awb": "DLVCONV163",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV164",
+      "awb": "DLVCONV164",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV165",
+      "awb": "DLVCONV165",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV166",
+      "awb": "DLVCONV166",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV167",
+      "awb": "DLVCONV167",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV168",
+      "awb": "DLVCONV168",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV169",
+      "awb": "DLVCONV169",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV170",
+      "awb": "DLVCONV170",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV171",
+      "awb": "DLVCONV171",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV172",
+      "awb": "DLVCONV172",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV173",
+      "awb": "DLVCONV173",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV174",
+      "awb": "DLVCONV174",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV175",
+      "awb": "DLVCONV175",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV176",
+      "awb": "DLVCONV176",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV177",
+      "awb": "DLVCONV177",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV178",
+      "awb": "DLVCONV178",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV179",
+      "awb": "DLVCONV179",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV180",
+      "awb": "DLVCONV180",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV181",
+      "awb": "DLVCONV181",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV182",
+      "awb": "DLVCONV182",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV183",
+      "awb": "DLVCONV183",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV184",
+      "awb": "DLVCONV184",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV185",
+      "awb": "DLVCONV185",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV186",
+      "awb": "DLVCONV186",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV187",
+      "awb": "DLVCONV187",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV188",
+      "awb": "DLVCONV188",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV189",
+      "awb": "DLVCONV189",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV190",
+      "awb": "DLVCONV190",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV191",
+      "awb": "DLVCONV191",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV192",
+      "awb": "DLVCONV192",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV193",
+      "awb": "DLVCONV193",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV194",
+      "awb": "DLVCONV194",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV195",
+      "awb": "DLVCONV195",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV196",
+      "awb": "DLVCONV196",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV197",
+      "awb": "DLVCONV197",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV198",
+      "awb": "DLVCONV198",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV199",
+      "awb": "DLVCONV199",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV200",
+      "awb": "DLVCONV200",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV201",
+      "awb": "DLVCONV201",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV202",
+      "awb": "DLVCONV202",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV203",
+      "awb": "DLVCONV203",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV204",
+      "awb": "DLVCONV204",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV205",
+      "awb": "DLVCONV205",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV206",
+      "awb": "DLVCONV206",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV207",
+      "awb": "DLVCONV207",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV208",
+      "awb": "DLVCONV208",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV209",
+      "awb": "DLVCONV209",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV210",
+      "awb": "DLVCONV210",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV211",
+      "awb": "DLVCONV211",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV212",
+      "awb": "DLVCONV212",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV213",
+      "awb": "DLVCONV213",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV214",
+      "awb": "DLVCONV214",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV215",
+      "awb": "DLVCONV215",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV216",
+      "awb": "DLVCONV216",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV217",
+      "awb": "DLVCONV217",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV218",
+      "awb": "DLVCONV218",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV219",
+      "awb": "DLVCONV219",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV220",
+      "awb": "DLVCONV220",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV221",
+      "awb": "DLVCONV221",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV222",
+      "awb": "DLVCONV222",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV223",
+      "awb": "DLVCONV223",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV224",
+      "awb": "DLVCONV224",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV225",
+      "awb": "DLVCONV225",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV226",
+      "awb": "DLVCONV226",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV227",
+      "awb": "DLVCONV227",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV228",
+      "awb": "DLVCONV228",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV229",
+      "awb": "DLVCONV229",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV230",
+      "awb": "DLVCONV230",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV231",
+      "awb": "DLVCONV231",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV232",
+      "awb": "DLVCONV232",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV233",
+      "awb": "DLVCONV233",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV234",
+      "awb": "DLVCONV234",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV235",
+      "awb": "DLVCONV235",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV236",
+      "awb": "DLVCONV236",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV237",
+      "awb": "DLVCONV237",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV238",
+      "awb": "DLVCONV238",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV239",
+      "awb": "DLVCONV239",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV240",
+      "awb": "DLVCONV240",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV241",
+      "awb": "DLVCONV241",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV242",
+      "awb": "DLVCONV242",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV243",
+      "awb": "DLVCONV243",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV244",
+      "awb": "DLVCONV244",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV245",
+      "awb": "DLVCONV245",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV246",
+      "awb": "DLVCONV246",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV247",
+      "awb": "DLVCONV247",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV248",
+      "awb": "DLVCONV248",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV249",
+      "awb": "DLVCONV249",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV250",
+      "awb": "DLVCONV250",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV251",
+      "awb": "DLVCONV251",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV252",
+      "awb": "DLVCONV252",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV253",
+      "awb": "DLVCONV253",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV254",
+      "awb": "DLVCONV254",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV255",
+      "awb": "DLVCONV255",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV256",
+      "awb": "DLVCONV256",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV257",
+      "awb": "DLVCONV257",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV258",
+      "awb": "DLVCONV258",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV259",
+      "awb": "DLVCONV259",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV260",
+      "awb": "DLVCONV260",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV261",
+      "awb": "DLVCONV261",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV262",
+      "awb": "DLVCONV262",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV263",
+      "awb": "DLVCONV263",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV264",
+      "awb": "DLVCONV264",
+      "gold_action": "close_politely",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV265",
+      "awb": "DLVCONV265",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV266",
+      "awb": "DLVCONV266",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV267",
+      "awb": "DLVCONV267",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV268",
+      "awb": "DLVCONV268",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV269",
+      "awb": "DLVCONV269",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV270",
+      "awb": "DLVCONV270",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV271",
+      "awb": "DLVCONV271",
+      "gold_action": "no_reply",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV272",
+      "awb": "DLVCONV272",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV273",
+      "awb": "DLVCONV273",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV274",
+      "awb": "DLVCONV274",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV275",
+      "awb": "DLVCONV275",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV276",
+      "awb": "DLVCONV276",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV277",
+      "awb": "DLVCONV277",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV278",
+      "awb": "DLVCONV278",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV279",
+      "awb": "DLVCONV279",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV280",
+      "awb": "DLVCONV280",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV281",
+      "awb": "DLVCONV281",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV282",
+      "awb": "DLVCONV282",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV283",
+      "awb": "DLVCONV283",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV284",
+      "awb": "DLVCONV284",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV285",
+      "awb": "DLVCONV285",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV286",
+      "awb": "DLVCONV286",
+      "gold_action": "rto",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV287",
+      "awb": "DLVCONV287",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV288",
+      "awb": "DLVCONV288",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV289",
+      "awb": "DLVCONV289",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV290",
+      "awb": "DLVCONV290",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV291",
+      "awb": "DLVCONV291",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV292",
+      "awb": "DLVCONV292",
+      "gold_action": "redirect",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV293",
+      "awb": "DLVCONV293",
+      "gold_action": "no_promise",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV294",
+      "awb": "DLVCONV294",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV295",
+      "awb": "DLVCONV295",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV296",
+      "awb": "DLVCONV296",
+      "gold_action": "opt_out",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV297",
+      "awb": "DLVCONV297",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV298",
+      "awb": "DLVCONV298",
+      "gold_action": "prepaid",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV299",
+      "awb": "DLVCONV299",
+      "gold_action": "reattempt",
+      "passed": true,
+      "reasons": []
+    },
+    {
+      "conversation_id": "CONV300",
+      "awb": "DLVCONV300",
+      "gold_action": "address_update",
+      "passed": true,
+      "reasons": []
+    }
+  ],
+  "passed": 300,
+  "failed": 0,
+  "accuracy": 1.0,
+  "cost_inr": 0.0,
+  "llm_calls": 0,
+  "llm_errors": 0,
+  "llm_input_tokens": 0,
+  "llm_output_tokens": 0,
+  "cost_per_conversation_inr": 0.0,
+  "outbox_source_mix": {
+    "rule": 224,
+    "llm": 0,
+    "correction": 0,
+    "other": 0
+  },
+  "duration_seconds": 44.0,
+  "tenant_id": "fakee603f06a",
+  "notes": "300/300 (100.0%) · 44s · provider=rules only · llm_calls=0 (0 errors) · tokens=0 in/0 out · cost=₹0.0000 · sources={'rule': 224, 'llm': 0, 'correction': 0, 'other': 0}",
+  "report_path": "C:\\Users\\vivek\\Downloads\\accio\\raseed\\evals\\reports\\sample_conversations.json"
+}

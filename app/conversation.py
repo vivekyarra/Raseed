@@ -438,6 +438,12 @@ def _dispatch(
         if answer.has_any:
             return _handle_address(db, case, reading, text=text, lang=lang, today=today, channel=channel)
 
+    # An address failure plus a message with a house number in it: "3/48 Vishal Khand" is the address.
+    if case.reason_code == "ADDRESS_ISSUE" and not prop and not draft and intent in {"unknown", "reattempt"} and not (reading.day_mentioned or reading.slot):
+        if parse_address_message(text, expecting="house").line1 and any(ch.isdigit() for ch in text):
+            case.draft_json = jdump({"asking": "house"})
+            return _handle_address(db, case, reading, text=text, lang=lang, today=today, channel=channel)
+
     # 3. Rules did not recognise most of the words: ask the model for a second reading.
     if not reading.confident and depth == 0 and intent not in {"handoff", "address"} and configured_provider():
         second = llm_read(case, text, today=today, default_language=case.language)
@@ -691,6 +697,9 @@ def _handle_reattempt(
         reading.day_offset = int(base["day_offset"])
         reading.day_requested = base.get("day_requested", reading.day_offset)
         reading.day_adjusted = base.get("day_adjusted")
+    avoid = set(base.get("avoid") or []) | set(reading.slots_negated)
+    if reading.slot in set(base.get("avoid") or []) and not nlu.has_delivery_verb(text):
+        reading.slot = None  # "I have tuition in the evening, that's why": a reason, not a new request
     if reading.slot is None and base.get("slot") and base["slot"] not in reading.slots_negated and len(reading.slots_mentioned) < 2:
         reading.slot = base["slot"]
     if reading.asap and reading.day_offset is None and reading.slot is None:
@@ -698,12 +707,12 @@ def _handle_reattempt(
         reading.day_requested = reading.day_offset
 
     if reading.day_offset is not None and reading.slot:
-        _read_back(db, case, {"action": "reattempt", **_slot_choice(reading, today)}, lang, channel)
+        _read_back(db, case, {"action": "reattempt", "avoid": sorted(avoid), **_slot_choice(reading, today)}, lang, channel)
         return
 
     case.proposal_json = ""
     case.draft_json = jdump(
-        {"kind": "reattempt", "day_offset": reading.day_offset, "day_requested": reading.day_requested, "day_adjusted": reading.day_adjusted, "slot": reading.slot}
+        {"kind": "reattempt", "day_offset": reading.day_offset, "day_requested": reading.day_requested, "day_adjusted": reading.day_adjusted, "slot": reading.slot, "avoid": sorted(avoid)}
     )
     db.flush()
     if reading.day_offset is not None:

@@ -1,0 +1,490 @@
+{
+ "name": "blind_first_run",
+ "dataset": "blind.jsonl",
+ "started_at": "2026-12-27T12:29:53Z",
+ "llm_provider": "rules only",
+ "total": 120,
+ "passed": 76,
+ "failed": 44,
+ "llm_calls": 0,
+ "llm_errors": 0,
+ "llm_input_tokens": 0,
+ "llm_output_tokens": 0,
+ "cost_inr": 0,
+ "accuracy": 0.6333,
+ "by_action": {
+  "prepaid": {
+   "total": 12,
+   "passed": 8
+  },
+  "reattempt": {
+   "total": 45,
+   "passed": 29
+  },
+  "address_update": {
+   "total": 22,
+   "passed": 7
+  },
+  "redirect": {
+   "total": 6,
+   "passed": 6
+  },
+  "rto": {
+   "total": 12,
+   "passed": 6
+  },
+  "no_promise": {
+   "total": 7,
+   "passed": 7
+  },
+  "close_politely": {
+   "total": 8,
+   "passed": 6
+  },
+  "opt_out": {
+   "total": 8,
+   "passed": 7
+  }
+ },
+ "failures": [
+  {
+   "conversation_id": "B003",
+   "awb": "DLVB003",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "B007",
+   "awb": "DLVB007",
+   "gold_action": "address_update",
+   "reasons": [
+    "landmark None != gold 'काली मंदिर'"
+   ]
+  },
+  {
+   "conversation_id": "B015",
+   "awb": "DLVB015",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "B017",
+   "awb": "DLVB017",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "B019",
+   "awb": "DLVB019",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "B021",
+   "awb": "DLVB021",
+   "gold_action": "prepaid",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 prepaid decision, found 0",
+    "TMS payment_mode is COD, expected PREPAID_PENDING",
+    "TMS returned no payment_link"
+   ]
+  },
+  {
+   "conversation_id": "B023",
+   "awb": "DLVB023",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "B025",
+   "awb": "DLVB025",
+   "gold_action": "address_update",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 address decision, found 0",
+    "TMS pincode 400013 != gold 411021",
+    "TMS line1 '108, Civil Lines' != gold 'Row House 6, Sunflower Lane, Bavdhan'"
+   ]
+  },
+  {
+   "conversation_id": "B027",
+   "awb": "DLVB027",
+   "gold_action": "rto",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 rto decision, found 0",
+    "TMS status is NDR, expected RTO_CONFIRMED",
+    "case state is open/None, expected closed/rto"
+   ]
+  },
+  {
+   "conversation_id": "B043",
+   "awb": "DLVB043",
+   "gold_action": "prepaid",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 prepaid decision, found 0",
+    "TMS payment_mode is COD, expected PREPAID_PENDING",
+    "TMS returned no payment_link"
+   ]
+  },
+  {
+   "conversation_id": "B053",
+   "awb": "DLVB053",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "B059",
+   "awb": "DLVB059",
+   "gold_action": "address_update",
+   "reasons": [
+    "landmark 'राम भवन चौराहा' != gold 'राम भवन चौराहा'"
+   ]
+  },
+  {
+   "conversation_id": "B065",
+   "awb": "DLVB065",
+   "gold_action": "address_update",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 address decision, found 0",
+    "TMS pincode 400013 != gold 400021",
+    "TMS line1 '108, Civil Lines' != gold '14, Shanti Niwas, Cuffe Parade'"
+   ]
+  },
+  {
+   "conversation_id": "B073",
+   "awb": "DLVB073",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "B093",
+   "awb": "DLVB093",
+   "gold_action": "rto",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 rto decision, found 0",
+    "TMS status is NDR, expected RTO_CONFIRMED",
+    "case state is open/None, expected closed/rto"
+   ]
+  },
+  {
+   "conversation_id": "B095",
+   "awb": "DLVB095",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "B103",
+   "awb": "DLVB103",
+   "gold_action": "address_update",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 address decision, found 0",
+    "TMS pincode 400013 != gold 110016",
+    "TMS line1 '108, Civil Lines' != gold 'B-4/62, Safdarjung Enclave'"
+   ]
+  },
+  {
+   "conversation_id": "B107",
+   "awb": "DLVB107",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "B004",
+   "awb": "DLVB004",
+   "gold_action": "rto",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 rto decision, found 0",
+    "TMS status is NDR, expected RTO_CONFIRMED",
+    "case state is open/None, expected closed/rto"
+   ]
+  },
+  {
+   "conversation_id": "B006",
+   "awb": "DLVB006",
+   "gold_action": "address_update",
+   "reasons": [
+    "line1 '108, Civil Lines' != gold 'Old No 5 New No 11, 2nd Avenue, Shastri Nagar'",
+    "TMS line1 '108, Civil Lines' != gold 'Old No 5 New No 11, 2nd Avenue, Shastri Nagar'"
+   ]
+  },
+  {
+   "conversation_id": "B008",
+   "awb": "DLVB008",
+   "gold_action": "prepaid",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 prepaid decision, found 0",
+    "TMS payment_mode is COD, expected PREPAID_PENDING",
+    "TMS returned no payment_link"
+   ]
+  },
+  {
+   "conversation_id": "B018",
+   "awb": "DLVB018",
+   "gold_action": "reattempt",
+   "reasons": [
+    "date 2026-12-28 != gold 2026-12-29 (day_offset 2)"
+   ]
+  },
+  {
+   "conversation_id": "B028",
+   "awb": "DLVB028",
+   "gold_action": "opt_out",
+   "reasons": [
+    "expected exactly 1 opt_out write, found 0",
+    "case is not marked opted out (state open, flag False)",
+    "TMS shipment is not opted_out"
+   ]
+  },
+  {
+   "conversation_id": "B032",
+   "awb": "DLVB032",
+   "gold_action": "reattempt",
+   "reasons": [
+    "date 2026-12-28 != gold 2026-12-29 (day_offset 2)"
+   ]
+  },
+  {
+   "conversation_id": "B036",
+   "awb": "DLVB036",
+   "gold_action": "address_update",
+   "reasons": [
+    "line1 'wrong address on the parcel, correct one - House 23, Road No 4, Rajendra Nagar, patna' != gold 'House 23, Road No 4, Rajendra Nagar'",
+    "TMS line1 'wrong address on the parcel, correct one - House 23, Road No 4, Rajendra Nagar, patna' != gold 'House 23, Road No 4, Rajendra Nagar'"
+   ]
+  },
+  {
+   "conversation_id": "B038",
+   "awb": "DLVB038",
+   "gold_action": "address_update",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 address decision, found 0",
+    "TMS pincode 400013 != gold 600020",
+    "TMS line1 '108, Civil Lines' != gold 'No 8, Gandhi Nagar 4th Main Road'"
+   ]
+  },
+  {
+   "conversation_id": "B040",
+   "awb": "DLVB040",
+   "gold_action": "address_update",
+   "reasons": [
+    "line1 '108, Civil Lines' != gold '15/3, நேரு தெரு, காந்திபுரம்'",
+    "landmark 'மத்திய பேருந்து நிலையம்' != gold 'மத்திய பேருந்து நிலையம்'",
+    "TMS line1 '108, Civil Lines' != gold '15/3, நேரு தெரு, காந்திபுரம்'"
+   ]
+  },
+  {
+   "conversation_id": "B042",
+   "awb": "DLVB042",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "B044",
+   "awb": "DLVB044",
+   "gold_action": "rto",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 rto decision, found 0",
+    "TMS status is NDR, expected RTO_CONFIRMED",
+    "case state is open/None, expected closed/rto"
+   ]
+  },
+  {
+   "conversation_id": "B048",
+   "awb": "DLVB048",
+   "gold_action": "address_update",
+   "reasons": [
+    "line1 '108, Civil Lines' != gold '3/48 Vishal Khand'",
+    "TMS line1 '108, Civil Lines' != gold '3/48 Vishal Khand'"
+   ]
+  },
+  {
+   "conversation_id": "B052",
+   "awb": "DLVB052",
+   "gold_action": "address_update",
+   "reasons": [
+    "landmark 'मदर डेयरी' != gold 'मदर डेयरी'"
+   ]
+  },
+  {
+   "conversation_id": "B062",
+   "awb": "DLVB062",
+   "gold_action": "reattempt",
+   "reasons": [
+    "date 2026-12-28 != gold 2026-12-29 (day_offset 2)"
+   ]
+  },
+  {
+   "conversation_id": "B070",
+   "awb": "DLVB070",
+   "gold_action": "address_update",
+   "reasons": [
+    "line1 'address was incomplete i think, C-9/21, SDA' != gold 'C-9/21, SDA'",
+    "TMS line1 'address was incomplete i think, C-9/21, SDA' != gold 'C-9/21, SDA'"
+   ]
+  },
+  {
+   "conversation_id": "B076",
+   "awb": "DLVB076",
+   "gold_action": "rto",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 rto decision, found 0",
+    "TMS status is NDR, expected RTO_CONFIRMED",
+    "case state is open/None, expected closed/rto"
+   ]
+  },
+  {
+   "conversation_id": "B078",
+   "awb": "DLVB078",
+   "gold_action": "prepaid",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 prepaid decision, found 0",
+    "TMS payment_mode is COD, expected PREPAID_PENDING",
+    "TMS returned no payment_link"
+   ]
+  },
+  {
+   "conversation_id": "B080",
+   "awb": "DLVB080",
+   "gold_action": "close_politely",
+   "reasons": [
+    "case state is open/None, expected closed/polite"
+   ]
+  },
+  {
+   "conversation_id": "B084",
+   "awb": "DLVB084",
+   "gold_action": "reattempt",
+   "reasons": [
+    "slot evening != gold morning"
+   ]
+  },
+  {
+   "conversation_id": "B088",
+   "awb": "DLVB088",
+   "gold_action": "rto",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 rto decision, found 0",
+    "TMS status is NDR, expected RTO_CONFIRMED",
+    "case state is open/None, expected closed/rto"
+   ]
+  },
+  {
+   "conversation_id": "B094",
+   "awb": "DLVB094",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "B100",
+   "awb": "DLVB100",
+   "gold_action": "close_politely",
+   "reasons": [
+    "case state is open/None, expected closed/polite"
+   ]
+  },
+  {
+   "conversation_id": "B104",
+   "awb": "DLVB104",
+   "gold_action": "address_update",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 address decision, found 0",
+    "TMS pincode 400013 != gold 411021",
+    "TMS line1 '108, Civil Lines' != gold 'Flat B-1203, Kumar Sansar, Pashan Road'"
+   ]
+  },
+  {
+   "conversation_id": "B108",
+   "awb": "DLVB108",
+   "gold_action": "address_update",
+   "reasons": [
+    "landmark None != gold 'விநாயகர் கோவில்'"
+   ]
+  },
+  {
+   "conversation_id": "B116",
+   "awb": "DLVB116",
+   "gold_action": "reattempt",
+   "reasons": [
+    "date 2026-12-28 != gold 2026-12-29 (day_offset 2)"
+   ]
+  },
+  {
+   "conversation_id": "B118",
+   "awb": "DLVB118",
+   "gold_action": "address_update",
+   "reasons": [
+    "line1 'we shifted last month, 2/115 Vivek Khand, Gomti Nagar' != gold '2/115 Vivek Khand, Gomti Nagar'",
+    "TMS line1 'we shifted last month, 2/115 Vivek Khand, Gomti Nagar' != gold '2/115 Vivek Khand, Gomti Nagar'"
+   ]
+  }
+ ]
+}

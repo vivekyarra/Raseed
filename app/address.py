@@ -25,9 +25,9 @@ _PRE = re.compile(
     re.IGNORECASE,
 )
 _POST = re.compile(
-    r"\s+(?:ke\s+pas|ke\s+paas|ke\s+pass|k\s+paas|k\s+pas|ke\s+saamne|ke\s+samne|ke\s+peeche|ke\s+piche|ke\s+bagal(?:\s+mein)?|ke\s+nazdeek|ke\s+najdik|"
+    r"\s+(?:se\s+aage|ke\s+aage|के\s+आगे|ke\s+pas|ke\s+paas|ke\s+pass|k\s+paas|k\s+pas|ke\s+saamne|ke\s+samne|ke\s+peeche|ke\s+piche|ke\s+bagal(?:\s+mein)?|ke\s+nazdeek|ke\s+najdik|"
     r"के\s+पास|के\s+सामने|के\s+पीछे|के\s+बगल(?:\s+में)?|के\s+नज़दीक|के\s+नजदीक|"
-    r"அருகில்|அருகே|பக்கத்தில்|பக்கம்|எதிரில்|எதிரே|பின்னால்|kitta|pakkathula)(?=$|[\s,.।])(?:\s+(?:hai|है|உள்ளது|இருக்கிறது))?",
+    r"அருகில்|அருகே|பக்கத்தில்|பக்கத்துல|பக்கம்|எதிரில்|எதிர்ல|எதிரே|எதிர்ப்புறம்|பின்னால்|கிட்ட|பின்னாடி|kitta|pakkathula)(?=$|[\s,.।])(?:\s+(?:hai|है|உள்ளது|இருக்கிறது))?",
     re.IGNORECASE,
 )
 # Words that make a sentence about the address, not part of it.
@@ -40,7 +40,7 @@ _CHAT = re.compile(
     re.IGNORECASE,
 )
 _PLACE = re.compile(
-    r"\b(?:flat|plot|house|door|villa|villas|building|bldg|tower|apartments?|apt|floor|block|wing|colony|nagar|sector|lane|cross|street|st|road|rd|marg|extension|enclave|vihar|"
+    r"\b(?:flat|plot|house|door|villa|villas|building|bldg|tower|apartments?|apt|floor|block|wing|colony|nagar|sector|lane|cross|street|st|road|rd|marg|extension|enclave|vihar|avenue|khand|"
     r"puram|layout|phase|gali|mohalla|society|residency|heights|towers|main|garden|gardens|park|stage|salai|theru|bagh|ganj|pur|chowk|h\.?\s?no)\b|"
     r"फ्लैट|प्लॉट|मकान\s+नंबर|कॉलोनी|नगर|सेक्टर|गली|रोड|मार्ग|विहार|मोहल्ला|அபார்ட்மெண்ட்|தெரு|சாலை|நகர்|காலனி|பிளாட்|செக்டர்",
     re.IGNORECASE,
@@ -56,6 +56,7 @@ _SWAP = [
     re.compile(r"(?P<old>[\w/-]*\d[\w/-]*)\s+(?:nahi|nahin|nhi|नहीं|இல்லை)\s*,?\s*(?:flat|house|plot|फ्लैट)?\s*(?P<new>[\w/-]*\d[\w/-]*)", re.IGNORECASE),
 ]
 _HOUSE_NUMBER = re.compile(r"\b(?:house|flat|makaan|ghar\s+ka|door|plot)\s+(?:no\.?|number)\s*(?:is|hai|:)?\s*[\w/-]*\d|(?:मकान|घर\s+का|फ्लैट)\s+नंबर\s*(?:है)?\s*\S*\d|வீட்டு\s+(?:எண்|நம்பர்)\s*\S*\d", re.IGNORECASE)
+_CITY = re.compile(r"(?:new\s+)?(?:delhi|mumbai|pune|patna|lucknow|jaipur|chennai|coimbatore|hyderabad|bengaluru|bangalore|india)", re.IGNORECASE)
 _ABBREV = re.compile(r"\b(no|h|st|rd|opp|apt|nr|dr|mr|mrs|bldg|blk)\.\s*", re.IGNORECASE)
 _LETTER = re.compile(r"[A-Za-z\u0900-\u097F\u0B80-\u0BFF]")
 _WORD = re.compile(r"[A-Za-z\u0900-\u097F\u0B80-\u0BFF]{2,}")
@@ -117,7 +118,7 @@ def _split_landmark(part: str) -> tuple[str, str | None]:
         if len(words) > 3 and re.search(r"\d", left):  # no commas: keep the last two words as the landmark
             return " ".join(words[:-2]) + " " + part[m.end() :], " ".join(words[-2:])
         return part[m.end() :], left
-    m = _PRE.search(part)
+    m = _PRE.search(part) or re.match(r"(?:पास\s+में|पास\s+ही|paas\s+mein|paas\s+me|paas\s+hi|பக்கத்துல|அருகில்)\s+(?=\S)", part, re.IGNORECASE)
     if m:
         return part[: m.start()], part[m.end() :]
     return part, None
@@ -158,14 +159,22 @@ def parse_address_message(text: str, *, expecting: str | None = None) -> Address
     line_parts: list[str] = []
     looks_like_address = bool(pin) or bool(_HOUSE_NUMBER.search(body))
     other: list[str] = []
+    body = re.sub(r"\s[-–—]\s", " . ", body)
+    parts_all = [p for p in re.split(r"[.।\n;!?,]+", body) if p.strip()]
+    first_number = next((k for k, p in enumerate(parts_all) if re.search(r"\d", p)), None)
+    seen_parts = -1
     for sentence in re.split(r"[.।\n;!?]+", body):
         for i, part in enumerate(re.split(r"[,،]", sentence)):
             part = part.strip()
-            if not part or _is_chat(part):
+            if part:
+                seen_parts += 1
+            if not part or _is_chat(part) or _CITY.fullmatch(part):
                 continue
             rest, landmark = _split_landmark(part)
             if landmark:
                 landmark = _tidy(re.sub(r"^(?:the|a)\s+|\s+(?:hai|है|please)$", "", _tidy(landmark), flags=re.IGNORECASE))
+                if re.match(r"(?:me|us|my|here|this|mera|meri|mere|yahan)\b", landmark, re.IGNORECASE):
+                    landmark = ""  # "the ATM near me" is not a landmark
                 if landmark and not _is_chat(landmark):
                     out.landmark = out.landmark or landmark
                     looks_like_address = True
@@ -176,6 +185,9 @@ def parse_address_message(text: str, *, expecting: str | None = None) -> Address
                 lead = _LEAD.match(part)
                 if lead and _LETTER.search(part[lead.end() :] + "x") and (re.search(r"\d", part[lead.end() :]) or _PLACE.search(part[lead.end() :])):
                     part = part[lead.end() :]
+            if first_number is not None and seen_parts < first_number and not _PLACE.search(part):
+                other.append(part)  # "we shifted last month" before the actual address
+                continue
             when = parse_day(part, date.today())
             timing = when.day_mentioned or when.slots_mentioned or _DELIVER.search(normalise(part))
             house_like = bool(re.match(r"^(?:[A-Za-z]{0,3}[\s-]?)?\d+[A-Za-z]?(?:[-/]\w+)+$", part))
@@ -192,6 +204,8 @@ def parse_address_message(text: str, *, expecting: str | None = None) -> Address
 
     out.other_text = " , ".join(other)
     line = ", ".join(line_parts)
+    if len(line_parts) >= 2 and re.search(r"\d", line_parts[0]) and _LETTER.search(line) or re.search(r"\b\d+/\d+\s+[A-Za-z]", line):
+        looks_like_address = looks_like_address or not other
     if expecting in {"landmark", "house", "street"} and not (is_yes(raw) or is_no(raw)):
         looks_like_address = True
     # Without a pincode, landmark or street word this is ordinary chat, not an address.

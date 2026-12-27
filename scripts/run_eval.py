@@ -31,6 +31,7 @@ import re
 import sys
 import tempfile
 import time
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -59,7 +60,9 @@ _LANDMARK_STOP = {
 
 
 def canon(text: str | None) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+    """Compare text in any script: lowercase, no punctuation, one Unicode form."""
+    plain = unicodedata.normalize("NFD", (text or "").lower()).replace("\u093c", "")
+    return re.sub(r"[^a-z0-9\u0900-\u097F\u0B80-\u0BFF]+", " ", plain).strip()
 
 
 def tokens(text: str | None, *, drop_landmark_stop: bool = False) -> list[str]:

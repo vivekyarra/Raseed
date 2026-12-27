@@ -160,7 +160,7 @@ def parse_explicit_date(text: str, today: date | None = None) -> int | None:
         except ValueError:
             return None
     # DD/MM or DD-MM (Indian order)
-    m = re.search(r"(?<![\w/-])(\d{1,2})[/-](\d{1,2})(?:[/-](20\d{2}))?(?![\w/-])", low)
+    m = re.search(r"(?<![\w/-])(\d{1,2})[/-](\d{1,2})(?:[/-](20\d{2}))?(?![\w/-])(?!\s*(?:am|pm|baje|bje|बजे|மணி|o'?clock))", low)
     if m:
         day, month = int(m.group(1)), int(m.group(2))
         year = int(m.group(3)) if m.group(3) else today.year
