@@ -381,58 +381,22 @@ def booked_reattempt(lang: str, *, d: date | str, slot: str) -> str:
 
 
 def address_updated(lang: str, *, line1: str, landmark: str | None, pincode: str) -> str:
-    lang = norm_lang(lang)
     lm = f", {landmark}" if landmark else ""
-    if lang == "en":
-        return (
-            f"Address updated: {line1}{lm}, pincode {pincode}. "
-            f"Which day and time window should we schedule the delivery attempt? "
-            f"Reply with a day (today to 3 days ahead) and morning/afternoon/evening."
-        )
-    if lang == "hinglish":
-        return (
-            f"Address update ho gaya: {line1}{lm}, pincode {pincode}. "
-            f"Ab delivery attempt ke liye kaunsa din aur time window chahiye? "
-            f"Din (aaj se 3 din tak) aur subah/dopahar/shaam likhiye."
-        )
-    if lang == "hi":
-        return (
-            f"पता अपडेट हो गया: {line1}{lm}, पिनकोड {pincode}. "
-            f"अब डिलीवरी के लिए कौन सा दिन और समय ठीक रहेगा? "
-            f"दिन (आज से 3 दिन तक) और सुबह/दोपहर/शाम लिखिए."
-        )
-    return (
-        f"முகவரி புதுப்பிக்கப்பட்டது: {line1}{lm}, பின்கோடு {pincode}. "
-        f"இப்போது டெலிவரிக்கு எந்த நாள் மற்றும் நேரம் வேண்டும்? "
-        f"நாள் (இன்று முதல் 3 நாட்கள் வரை) மற்றும் காலை/மதியம்/மாலை அனுப்புங்கள்."
-    )
+    return {
+        "en": f"Address updated: {line1}{lm}, pincode {pincode}.",
+        "hinglish": f"Address update ho gaya: {line1}{lm}, pincode {pincode}.",
+        "hi": f"पता अपडेट हो गया: {line1}{lm}, पिनकोड {pincode}.",
+        "ta": f"முகவரி புதுப்பிக்கப்பட்டது: {line1}{lm}, பின்கோடு {pincode}.",
+    }[norm_lang(lang)]
 
 
 def prepaid_link(lang: str, *, payment_link: str) -> str:
-    lang = norm_lang(lang)
-    if lang == "en":
-        return (
-            f"Done. Your order is now prepaid and the payment link is: {payment_link} "
-            f"Please pay there. Which day and time window should we schedule the delivery attempt? "
-            f"Reply with a day (today to 3 days ahead) and morning/afternoon/evening."
-        )
-    if lang == "hinglish":
-        return (
-            f"Ho gaya. Aapka order ab prepaid hai aur payment link yeh hai: {payment_link} "
-            f"Wahan payment kar dijiye. Delivery attempt ke liye kaunsa din aur time window chahiye? "
-            f"Din (aaj se 3 din tak) aur subah/dopahar/shaam likhiye."
-        )
-    if lang == "hi":
-        return (
-            f"हो गया. आपका ऑर्डर अब प्रीपेड है और भुगतान लिंक यह है: {payment_link} "
-            f"कृपया वहाँ भुगतान करें. डिलीवरी के लिए कौन सा दिन और समय ठीक रहेगा? "
-            f"दिन (आज से 3 दिन तक) और सुबह/दोपहर/शाम लिखिए."
-        )
-    return (
-        f"முடிந்தது. உங்கள் ஆர்டர் இப்போது ப்ரீபெய்டு; பணம் செலுத்த இணைப்பு: {payment_link} "
-        f"அங்கே செலுத்துங்கள். டெலிவரிக்கு எந்த நாள் மற்றும் நேரம் வேண்டும்? "
-        f"நாள் (இன்று முதல் 3 நாட்கள் வரை) மற்றும் காலை/மதியம்/மாலை அனுப்புங்கள்."
-    )
+    return {
+        "en": f"Done. You can pay online here: {payment_link}",
+        "hinglish": f"Ho gaya. Aap yahan online payment kar sakte hain: {payment_link}",
+        "hi": f"हो गया. आप यहाँ ऑनलाइन भुगतान कर सकते हैं: {payment_link}",
+        "ta": f"முடிந்தது. இங்கே ஆன்லைனில் பணம் செலுத்தலாம்: {payment_link}",
+    }[norm_lang(lang)]
 
 
 def rto_done(lang: str) -> str:

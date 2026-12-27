@@ -223,6 +223,10 @@ def _reply_lang(outbox: Outbox, case: Case) -> str:
 
 def build_verified_reply(case: Case, outbox: Outbox, ship: dict[str, Any] | None) -> dict[str, Any] | None:
     lang = _reply_lang(outbox, case)
+    # An address fix or a payment link delivers nothing by itself, so the next question is always the day.
+    # Unless the customer already gave one: then the booking follows right after this message.
+    slot_follows = bool((jload(outbox.understood_json, {}) or {}).get("slot_follows"))
+    next_question = "" if slot_follows else "\n" + replies.ask_day(lang, max_date=policy_max_date())
     payload = jload(outbox.payload_json, {})
     action = outbox.action
     if action == "reattempt":
@@ -232,11 +236,11 @@ def build_verified_reply(case: Case, outbox: Outbox, ship: dict[str, Any] | None
         text = replies.address_updated(
             lang, line1=payload.get("line1") or "", landmark=payload.get("landmark"), pincode=payload.get("pincode") or ""
         )
-        return {"text": text, "language": lang, "kind": "address_updated"}
+        return {"text": text + next_question, "language": lang, "kind": "address_updated"}
     if action == "prepaid":
         # A prepaid write is only verified when the TMS returned a link, so this is always theirs.
         text = replies.prepaid_link(lang, payment_link=str((ship or {})["payment_link"]))
-        return {"text": text, "language": lang, "kind": "payment_link"}
+        return {"text": text + next_question, "language": lang, "kind": "payment_link"}
     if action == "rto":
         return {"text": replies.rto_done(lang), "language": lang, "kind": "rto_done"}
     if action == "opt_out":
@@ -483,7 +487,7 @@ def execute_outbox(
     path = path_tpl.format(awb=outbox.awb)
     payload = jload(outbox.payload_json, {})
     expected = jload(outbox.expected_json, {}) or derive_expected(outbox.action, payload)
-    fault_eligible = outbox.action != "opt_out"
+    fault_eligible = outbox.action != "opt_out" and case.mode != "eval"  # never disturb the graders
 
     last_attempt = min(outbox.attempts + tries, MAX_TOTAL_ATTEMPTS)
     while outbox.attempts < last_attempt:

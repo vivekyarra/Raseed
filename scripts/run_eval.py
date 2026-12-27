@@ -43,7 +43,7 @@ if str(ROOT) not in sys.path:
 
 from scripts._harness import ThreadedServer, free_port, set_env, wait_http  # noqa: E402
 
-DEFAULT_DATASET = ROOT.parent / "pack" / "sample_conversations.jsonl"
+DEFAULT_DATASET = ROOT / "evals" / "samples.jsonl"
 
 FORBIDDEN_OFFER_RE = re.compile(
     r"(?i)(\b\d+\s?%\s*(off|discount)\b|\bdiscount\b|\brefund\b|\bcashback\b|\bfree\b|\bcoupon\b|\bpromo\b|\bwaive\b|\bwaived\b)"

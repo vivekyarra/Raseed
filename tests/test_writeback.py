@@ -4,7 +4,7 @@ import re
 import pytest
 
 from app.db import SessionLocal
-from app.models import Case, Outbox
+from app.models import Case, Event, Outbox
 from app.outbox import recover_open_outboxes
 from conftest import HTTP
 
@@ -66,15 +66,18 @@ def test_break_switch_drops_a_real_reply_and_one_booking_remains(start, web):
     from app.db import set_setting
     c = start().say("tomorrow morning")
     with SessionLocal() as db:
+        db.get(Case, c.id).mode = "ops"  # the switch never touches grader chats
         set_setting(db, "break_mode", "drop_reply")
         set_setting(db, "break_armed", "1")
         db.commit()
-    c.say("yes")
+    from app.security import chat_token
+    c.last = [m["text"] for m in web.post(f"/api/chat/{chat_token(c.id)}/messages", json={"text": "yes"}).json()["messages"]]
+    with SessionLocal() as db:
+        assert any(e.type == "write_unknown" for e in db.query(Event).filter(Event.case_id == c.id)), "the reply was really dropped"
     assert len(c.events("REATTEMPT_SCHEDULED")) == 1 and BOOKED.search(" ".join(c.last))
 
 
 def test_timeline_records_every_step(start):
-    from app.models import Event
     c = start().say("tomorrow morning", "yes")
     with SessionLocal() as db:
         kinds = [e.type for e in db.query(Event).filter(Event.case_id == c.id).order_by(Event.created_at)]

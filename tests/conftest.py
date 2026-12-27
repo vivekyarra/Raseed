@@ -13,7 +13,7 @@ HTTP = httpx.Client(timeout=10)  # one client: building a TLS context per call i
 _PORT = free_port()
 _DB = Path(tempfile.mkdtemp(prefix="raseed_test_")) / "test.db"
 set_env(
-    DATABASE_URL="sqlite:///" + _DB.as_posix(), TMS_BASE_URL=f"http://127.0.0.1:{_PORT}", TMS_API_KEY="",
+    DATABASE_URL=os.environ.get("TEST_DATABASE_URL") or "sqlite:///" + _DB.as_posix(), TMS_BASE_URL=f"http://127.0.0.1:{_PORT}", TMS_API_KEY="",
     TMS_RATE_LIMIT_RPM="100000", TMS_TIMEOUT_SECONDS="3", EVAL_ENABLED="1", ENABLE_BREAK_SWITCH="1", ENV="test",
     GEMINI_API_KEY="", GROQ_API_KEY="", CRON_SECRET="test-cron", SESSION_SECRET="test-session", ENCRYPTION_KEY="test-key",
     OPS_USERNAME="desk", OPS_PASSWORD="desk-password", DEMO_USERNAME="judge", DEMO_PASSWORD="judge-password",

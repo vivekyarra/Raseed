@@ -959,8 +959,9 @@ def _handle_yes(
         # The TMS keeps the shipment in NDR after these two. Without a slot nothing is delivered.
         if prop.get("then"):
             _write_decision(db, case, {"action": "reattempt", "readback": prop.get("readback"), **prop["then"]}, text, prop_lang)
-        else:
-            _send(db, case, replies.ask_day(prop_lang, max_date=policy.max_date(today)), prop_lang, "ask_day", channel=channel)
+    elif prop.get("then") and row.state in OPEN_STATES:
+        # Recovered later, outside this chat turn: the slot was never booked, so ask for the day then.
+        row.understood_json = jdump({**(jload(row.understood_json, {}) or {}), "slot_follows": False})
     db.flush()
 
 
@@ -968,7 +969,7 @@ def _write_decision(db: Session, case: Case, prop: dict[str, Any], yes_text: str
     """Save the yes and the pending write in one commit, then send it and read it back."""
     action = str(prop["action"])
     understood = {k: v for k, v in prop.items() if k not in {"then", "proposed_at"}}
-    understood.update({"language": lang, "reply_language": lang, "source": prop.get("source", "rule")})
+    understood.update({"language": lang, "reply_language": lang, "source": prop.get("source", "rule"), "slot_follows": bool(prop.get("then"))})
     outbox = new_outbox(
         db, case, action, _proposal_payload(case, prop),
         understood=understood, readback_text=str(prop.get("readback") or ""), customer_yes_text=yes_text, source="agent", note="",
