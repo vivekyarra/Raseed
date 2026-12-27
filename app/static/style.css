@@ -131,6 +131,8 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: .6rem .7rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
 th { font-size: .86rem; font-weight: 600; color: var(--muted); }
 th.num { text-align: right; }
+th[scope="row"] { font-size: 1rem; font-weight: 550; color: var(--ink); }
+tr:last-child th[scope="row"] { border-bottom: 0; }
 tr:last-child td { border-bottom: 0; }
 .bars { display: grid; gap: .55rem; margin-top: .8rem; }
 .bar { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 3rem; align-items: center; gap: .7rem; }

@@ -34,12 +34,12 @@
     </div>
     {% endif %}
     <div class="scroll"><table>
-      <tr><td>Return rate, of parcels decided so far</td><td class="num"><b>{{ p.effective_rto_rate|pct }}</b></td></tr>
-      <tr><td>Contacted by Raseed</td><td class="num">{{ t.counts.opened }}</td></tr>
-      <tr><td>Control group, not contacted</td><td class="num">{{ p.holdout.counts.opened }}</td></tr>
-      <tr><td>Returns avoided</td><td class="num">{{ t.counts.rescued }} × ₹{{ p.rto_cost_inr|int }} = {{ p.avoided_rto_cost_inr|inr }}</td></tr>
-      <tr><td>Our cost</td><td class="num">{{ p.total_cost_inr|inr }}</td></tr>
-      <tr><td><b>Saved</b></td><td class="num"><b>{{ p.net_saved_inr|inr }}</b></td></tr>
+      <tr><th scope="row">Return rate, of parcels decided so far</th><td class="num"><b>{{ p.effective_rto_rate|pct }}</b></td></tr>
+      <tr><th scope="row">Contacted by Raseed</th><td class="num">{{ t.counts.opened }}</td></tr>
+      <tr><th scope="row">Control group, not contacted</th><td class="num">{{ p.holdout.counts.opened }}</td></tr>
+      <tr><th scope="row">Returns avoided</th><td class="num">{{ t.counts.rescued }} × ₹{{ p.rto_cost_inr|int }} = {{ p.avoided_rto_cost_inr|inr }}</td></tr>
+      <tr><th scope="row">Our cost</th><td class="num">{{ p.total_cost_inr|inr }}</td></tr>
+      <tr><th scope="row"><b>Saved</b></th><td class="num"><b>{{ p.net_saved_inr|inr }}</b></td></tr>
     </table></div>
     <p class="muted small" style="margin-top:.6rem">Demo data. A booked parcel is counted as a return avoided until courier scans are connected.</p>
   </section>

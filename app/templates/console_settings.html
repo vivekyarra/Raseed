@@ -4,7 +4,7 @@
 <div class="page" style="max-width:820px">
   <div class="row between"><h1>System</h1><button class="btn" id="tick" type="button">Run scheduled job</button></div>
   <div class="card scroll"><table>
-    {% for label, ok, note in checks %}<tr><td><b>{{ label }}</b></td><td><span class="tag {{ 'ok' if ok else 'wait' }}">{{ 'On' if ok else 'Off' }}</span></td><td class="muted">{{ note }}</td></tr>{% endfor %}
+    {% for label, ok, note in checks %}<tr><th scope="row">{{ label }}</th><td><span class="tag {{ 'ok' if ok else 'wait' }}">{{ 'On' if ok else 'Off' }}</span></td><td class="muted">{{ note }}</td></tr>{% endfor %}
   </table></div>
 </div>
 {% endblock %}
