@@ -44,6 +44,13 @@ def test_clear_messages_never_use_the_model(start, model):
     assert model.sent == []
 
 
+def test_model_cannot_replace_a_day_the_customer_gave(start, model, day):
+    c = start().say("day after tomorrow")
+    model.reply = {"intent": "reattempt", "day_offset": 1, "slot": "evening"}
+    c.say(UNCLEAR, "yes")
+    assert model.sent and c.ship["next_attempt"] == {"date": day(2), "slot": "evening"}
+
+
 def test_private_details_are_masked(start, model):
     start(customer_name="Kavya Sharma", customer_phone="9167021521").say(f"{UNCLEAR} regards Kavya Sharma 9876543210 of 108, Civil Lines")
     start().say("It is Flat 9, Rose Villa, near SBI ATM, pincode 560038")

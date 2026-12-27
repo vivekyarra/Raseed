@@ -137,6 +137,10 @@ ADDRESSES = [
     ("Pincode is 560038. Flat 7, Rose Villa, near City Mall", "Flat 7, Rose Villa", "City Mall", "560038"),
     ("H.No. 12, MG Road, opposite City Hospital, 560 038", "H No 12, MG Road", "City Hospital", "560038"),
     ("My address is 22, Anna Nagar, near Bus Stand, 600020. Deliver tomorrow morning", "22, Anna Nagar", "Bus Stand", "600020"),
+    ("naya address likho House 56, Road No 4, Rajendra Nagar, Dinkar Golambar ke pass, 800012", "House 56, Road No 4, Rajendra Nagar", "Dinkar Golambar", "800012"),
+    ("सही पता है मकान नंबर 23, अशोक राजपथ, गांधी घाट के पास, पिन 800012", "मकान नंबर 23, अशोक राजपथ", "गांधी घाट", "800012"),
+    ("Flat 204, Sai Residency, landmark is opposite Bharat Petrol Bunk, pin 500032", "Flat 204, Sai Residency", "Bharat Petrol Bunk", "500032"),
+    ("கதவு எண் 14, பாரதி நகர் 2வது தெரு, பக்கத்துல விநாயகர் கோவில் இருக்கு, 641012", "கதவு எண் 14, பாரதி நகர் 2வது தெரு", "விநாயகர் கோவில்", "641012"),
     ("Flat 12 MG Road near bus stop pincode 560038", "Flat 12 MG Road", "bus stop", "560038"),
 ]
 

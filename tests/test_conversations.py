@@ -26,6 +26,8 @@ BOOKINGS = [
     (["don't send it back", "tomorrow after 5pm", "yes"], 1, "evening"),
     (["yes", "tomorrow morning", "yes"], 1, "morning"),
     (["tomorrow morning", "👍"], 1, "morning"),
+    (["day after tomorrow", "any time is fine", "yes"], 2, "morning"),
+    (["parso", "kabhi bhi", "haan"], 2, "morning"),
 ]
 
 

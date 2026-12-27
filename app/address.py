@@ -46,7 +46,7 @@ _PLACE = re.compile(
     re.IGNORECASE,
 )
 _LEAD = re.compile(
-    r"^.*?(?:\b(?:address|pata|house|ghar)\b[^,\d]*?\b(?:is|to|as|hai|tha)\b|\b(?:it\s+is|its|it's|is|to|hai|tha)\b|(?:पता|நம்பர்|முகவரி)\s*[:\-–]?|है|:)\s*[:\-–]?\s*",
+    r"^.*?(?:\b(?:address|pata|house|ghar)\b[^,\d]*?\b(?:is|to|as|hai|tha)\b|\b(?:it\s+is|its|it's|is|to|hai|tha)\b|(?:पता|நம்பர்|முகவரி)\s*(?:है\s)?\s*[:\-–]?|है|:)\s*[:\-–]?\s*",
     re.IGNORECASE,
 )
 _SAME_PIN = re.compile(r"(?:same|wahi|வேறில்லை|அதே|वही)\s+" + _PIN_WORD + r"|" + _PIN_WORD + r"\s+(?:is\s+|to\s+)?(?:the\s+)?(?:same|wahi|वही|அதே|sahi)", re.IGNORECASE)
@@ -118,6 +118,8 @@ def _split_landmark(part: str) -> tuple[str, str | None]:
         if len(words) > 3 and re.search(r"\d", left):  # no commas: keep the last two words as the landmark
             return " ".join(words[:-2]) + " " + part[m.end() :], " ".join(words[-2:])
         return part[m.end() :], left
+    # "landmark is opposite Bharat Petrol Bunk": two markers, one landmark.
+    part = re.sub(r"(\bland\s*mark\s*(?:is|hai|:)?\s+)(?:near(?:\s+to)?|opposite(?:\s+to)?|opp\.?|beside|behind|next\s+to)\s+", r"\1", part, flags=re.IGNORECASE)
     m = _PRE.search(part) or re.match(r"(?:पास\s+में|पास\s+ही|paas\s+mein|paas\s+me|paas\s+hi|பக்கத்துல|அருகில்)\s+(?=\S)", part, re.IGNORECASE)
     if m:
         return part[: m.start()], part[m.end() :]
@@ -172,7 +174,7 @@ def parse_address_message(text: str, *, expecting: str | None = None) -> Address
                 continue
             rest, landmark = _split_landmark(part)
             if landmark:
-                landmark = _tidy(re.sub(r"(?:^(?:the|a)\s+)|(?:\s+(?:hai|है|please)$)", "", _tidy(landmark), flags=re.IGNORECASE))
+                landmark = _tidy(re.sub(r"(?:^(?:the|a)\s+)|(?:\s+(?:hai|है|please|இருக்கு|இருக்கிறது|உள்ளது)$)", "", _tidy(landmark), flags=re.IGNORECASE))
                 if re.match(r"(?:me|us|my|here|this|mera|meri|mere|yahan)\b", landmark, re.IGNORECASE):
                     landmark = ""  # "the ATM near me" is not a landmark
                 if landmark and not _is_chat(landmark):
@@ -181,7 +183,7 @@ def parse_address_message(text: str, *, expecting: str | None = None) -> Address
                 part = rest.strip()
                 if not part or _is_chat(part):
                     continue
-            part = re.sub(r"(?:^(?:ab|now|abhi|अब|இப்போ)\s+)|(?:\s+(?:me|mein|में|pe|par)\s+(?:rehta|rehti|rehte|rahta|रहता|रहती|रहते)\S*(?:\s+\S+)?$)", "", part, flags=re.IGNORECASE)
+            part = re.sub(r"(?:^(?:ab|now|abhi|अब|இப்போ|है|(?:(?:naya|sahi|pura|poora|new|correct|full)\s+)?(?:address|pata)\s+(?:likho|likh\s+lo|note\s+karo)|(?:नया|सही|पूरा)?\s*पता\s+(?:लिखो|लिखिए|नोट\s+करो))\s+)|(?:\s+(?:me|mein|में|pe|par)\s+(?:rehta|rehti|rehte|rahta|रहता|रहती|रहते)\S*(?:\s+\S+)?$)", "", part, flags=re.IGNORECASE)
             if ":" in part and re.search(r"\d", part.rsplit(":", 1)[1]):
                 part = part.rsplit(":", 1)[1].strip()  # "full address ye lo: Room 112"
             if not line_parts:

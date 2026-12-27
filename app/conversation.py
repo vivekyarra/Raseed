@@ -448,6 +448,14 @@ def _dispatch(
     if not reading.confident and depth == 0 and intent not in {"handoff", "address"} and configured_provider():
         second = llm_read(case, text, today=today, default_language=case.language)
         if second is not None and second.intent != "unknown":
+            # The model may add what is missing. It may not replace what the customer already told us.
+            known = prop if action == "reattempt" else draft if draft.get("kind") == "reattempt" else {}
+            told_us = reading if reading.day_mentioned and not reading.flexible else nlu.Reading() if known.get("day_offset") is not None else None
+            if told_us:  # an empty Reading here means: keep the day we already have
+                for name in ("day_offset", "day_requested", "day_adjusted", "day_mentioned", "day_negated", "day_options"):
+                    setattr(second, name, getattr(told_us, name))
+            if reading.slots_mentioned and not reading.flexible:
+                second.slot, second.slots_mentioned, second.slots_negated, second.slot_options = reading.slot, reading.slots_mentioned, reading.slots_negated, reading.slot_options
             append_event(
                 db, case.id, "understood_llm", f"Masked model reader suggested {second.intent}; code still decides",
                 awb=case.awb, tenant_id=case.tenant_id, intent=second.intent, source="llm", language=second.language,
@@ -696,6 +704,8 @@ def _handle_reattempt(
             old = jload(booked.payload_json, {}) or {}
             offset = (policy.as_date(old["date"]) - today).days if old.get("date") else -1
             base = {"day_offset": offset} if offset in policy.valid_offsets(today) else {}
+    if reading.flexible and base.get("day_offset") is not None:
+        reading.day_offset = None  # "any time" answers our question about the slot, not the day
     if reading.day_offset is None and not reading.day_negated and base.get("day_offset") is not None:
         reading.day_offset = int(base["day_offset"])
         reading.day_requested = base.get("day_requested", reading.day_offset)

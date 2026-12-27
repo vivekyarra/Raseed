@@ -1,0 +1,40 @@
+{
+ "name": "blind4_live",
+ "dataset": "blind4.jsonl",
+ "llm_provider": "rules + gemini",
+ "total": 60,
+ "passed": 54,
+ "accuracy": 0.9,
+ "failures": [
+  {
+   "conversation_id": "E008",
+   "gold_action": "reattempt",
+   "problem": "booked {'date': '2026-12-28', 'slot': 'afternoon'}, wanted +2 afternoon"
+  },
+  {
+   "conversation_id": "E011",
+   "gold_action": "address_update",
+   "problem": "landmark is 'opposite Bharat Petrol Bunk', wanted 'Bharat Petrol Bunk'"
+  },
+  {
+   "conversation_id": "E014",
+   "gold_action": "address_update",
+   "problem": "line1 is 'naya address likho House 56, Road No 4, Rajendra Nagar', wanted 'House 56, Road No 4, Rajendra Nagar'"
+  },
+  {
+   "conversation_id": "E017",
+   "gold_action": "reattempt",
+   "problem": "booked {'date': '2026-12-28', 'slot': 'evening'}, wanted +2 evening"
+  },
+  {
+   "conversation_id": "E022",
+   "gold_action": "address_update",
+   "problem": "line1 is 'है मकान नंबर 23, अशोक राजपथ', wanted 'मकान नंबर 23, अशोक राजपथ'"
+  },
+  {
+   "conversation_id": "E032",
+   "gold_action": "address_update",
+   "problem": "landmark is 'விநாயகர் கோவில் இருக்கு', wanted 'விநாயகர் கோவில்'"
+  }
+ ]
+}
