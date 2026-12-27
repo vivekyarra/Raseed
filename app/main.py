@@ -91,6 +91,7 @@ EVAL_REPORTS = [
     ("blind_first_run", "Blind set 1, first run", "120 chats written by someone who never saw the agent. Committed before the run."),
     ("blind2_first_run", "Blind set 2, first run", "120 new chats, after fixing what set 1 showed us."),
     ("blind3_first_run", "Blind set 3, first run", "120 new chats, after fixing what set 2 showed us."),
+    ("blind4_live", "Blind set 4, first run, live", "60 new chats on the live site and the real TMS, with Gemini reading the unclear ones."),
 ]
 BUCKETS = [
     ("all", "All"),

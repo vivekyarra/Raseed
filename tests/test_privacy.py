@@ -44,6 +44,13 @@ def test_clear_messages_never_use_the_model(start, model):
     assert model.sent == []
 
 
+def test_model_cannot_replace_a_day_the_customer_gave(start, model, day):
+    c = start().say("day after tomorrow")
+    model.reply = {"intent": "reattempt", "day_offset": 1, "slot": "evening"}
+    c.say(UNCLEAR, "yes")
+    assert model.sent and c.ship["next_attempt"] == {"date": day(2), "slot": "evening"}
+
+
 def test_private_details_are_masked(start, model):
     start(customer_name="Kavya Sharma", customer_phone="9167021521").say(f"{UNCLEAR} regards Kavya Sharma 9876543210 of 108, Civil Lines")
     start().say("It is Flat 9, Rose Villa, near SBI ATM, pincode 560038")
@@ -75,3 +82,18 @@ def test_logs_carry_no_private_details(start, caplog):
         logger.propagate = False
     logs = "\n".join(r.getMessage() for r in caplog.records if r.name == "raseed")
     assert logs and not [p for p in PRIVATE if p.lower() in logs.lower()], logs
+
+
+def test_a_busy_model_is_retried_once(monkeypatch):
+    import httpx
+    answers = [httpx.Response(503), httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "{}"}]}}], "usageMetadata": {"promptTokenCount": 9, "candidatesTokenCount": 2, "thoughtsTokenCount": 3}})]
+    monkeypatch.setattr(httpx.Client, "post", lambda *a, **k: answers.pop(0))
+    assert llm._call_gemini("hi", "m") == ("{}", 9, 5, None)
+    answers = [httpx.Response(403), httpx.Response(200)]
+    monkeypatch.setattr(httpx.Client, "post", lambda *a, **k: answers.pop(0))
+    assert llm._call_gemini("hi", "m")[3] == "gemini 403" and len(answers) == 1
+
+
+def test_parcel_numbers_stay_readable_but_a_glued_pincode_does_not():
+    from app.security import mask_pii
+    assert mask_pii("Parcel DLV3ACC101986 to pin560038, call 9876543210") == "Parcel DLV3ACC101986 to pin[PINCODE], call [PHONE]"

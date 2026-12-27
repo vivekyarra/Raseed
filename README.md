@@ -39,12 +39,14 @@ A pass means the TMS ended in the right state, not that the words looked right.
 | Blind set 1, first run | 76 of 120 (63%) | Written by an AI that never saw our code, committed before we ran it |
 | Blind set 2, first run | 104 of 120 (87%) | New chats, after fixing what set 1 showed us |
 | Blind set 3, first run | 100 of 120 (83%) | New chats, after fixing what set 2 showed us |
+| **Blind set 4, first run, live** | **54 of 60 (90%)** | New chats on the live site and the real TMS, with Gemini reading the unclear ones |
 
-These runs used **rules only, no AI model**, so they are the floor. All three blind sets pass fully now, but we have seen them, so that no longer tells you much. Expect about 5 in 6 on wording nobody has tested. Misses mostly mean the agent asks again, because nothing is written without a clear yes.
+Sets 1 to 3 used **rules only**, so they show the floor if Gemini is down. Four of the six misses in set 4 were a stray word in an address, such as "opposite Bharat Petrol Bunk" saved as the landmark. All the sets pass fully now, but we have seen them, so that no longer tells you much. Misses mostly mean the agent asks again, because nothing is written without a clear yes.
 
 ```bash
 python -m scripts.run_eval                                  # the 300 samples
-python -m scripts.run_eval --dataset evals/blind3.jsonl     # any other set
+python -m scripts.run_eval --dataset evals/blind3.jsonl     # any other set, no keys needed
+python -m scripts.live_eval https://raseed-pi.vercel.app blind4   # live, with Gemini
 ```
 
 ## Run it

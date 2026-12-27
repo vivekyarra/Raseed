@@ -118,6 +118,13 @@ PHONE_RE = re.compile(r"(?<!\d)(?:\+?91[\s\-]?)?[6-9]\d{9}(?!\d)")
 PHONE_LOOSE_RE = re.compile(r"(?<!\d)(?:\+?91[\s\-]?)?\d{10}(?!\d)")
 PINCODE_RE = re.compile(r"(?<!\d)[1-9]\d{5}(?!\d)")
 FIVE_DIGIT_RE = re.compile(r"(?<!\d)\d{5}(?!\d)")
+_PARCEL_RE = re.compile(r"(\bDLV[A-Z0-9]{5,}\b)")
+
+
+def _hide(pattern: re.Pattern[str], label: str, text: str) -> str:
+    """Replace matches, but leave parcel numbers alone: DLV3ACC101986 holds no pincode."""
+    pieces = _PARCEL_RE.split(text)
+    return "".join(p if i % 2 else pattern.sub(label, p) for i, p in enumerate(pieces))
 AWB_RE = re.compile(r"\b[A-Z]{2,6}[A-Z0-9]{6,}\b")
 
 SENSITIVE_KEYS = {
@@ -183,11 +190,11 @@ def mask_pii(
         out = re.sub(re.escape(name), "[NAME]", out, flags=re.IGNORECASE)
     for pin in sorted({p.strip() for p in pincodes if p and len(p.strip()) >= 5}, key=len, reverse=True):
         out = re.sub(rf"(?<!\d){re.escape(pin)}(?!\d)", "[PINCODE]", out)
-    out = PHONE_RE.sub("[PHONE]", out)
-    out = PHONE_LOOSE_RE.sub("[PHONE]", out)
+    out = _hide(PHONE_RE, "[PHONE]", out)
+    out = _hide(PHONE_LOOSE_RE, "[PHONE]", out)
     if mask_pincode_too:
-        out = PINCODE_RE.sub("[PINCODE]", out)
-        out = FIVE_DIGIT_RE.sub("[PINCODE]", out)
+        out = _hide(PINCODE_RE, "[PINCODE]", out)
+        out = _hide(FIVE_DIGIT_RE, "[PINCODE]", out)
     return out
 
 
@@ -242,9 +249,9 @@ def mask_for_log(value: Any, *, key: str | None = None, _depth: int = 0) -> Any:
     if k in {"awb", "ndr_id", "id", "case_id", "conversation_id"}:
         return text
     # Free text: always strip phones, long digit strings and obvious address labels.
-    text = PHONE_RE.sub("[PHONE]", text)
-    text = PHONE_LOOSE_RE.sub("[PHONE]", text)
-    text = PINCODE_RE.sub("[PINCODE]", text)
+    text = _hide(PHONE_RE, "[PHONE]", text)
+    text = _hide(PHONE_LOOSE_RE, "[PHONE]", text)
+    text = _hide(PINCODE_RE, "[PINCODE]", text)
     return text
 
 
