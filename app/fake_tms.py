@@ -43,13 +43,8 @@ _LOCK = threading.RLock()
 
 
 def _seed_path() -> Path:
-    env = os.environ.get("FAKE_TMS_SEED")
-    if env:
-        return Path(env)
-    for candidate in (Path("../pack/ndr_events.jsonl"), Path("pack/ndr_events.jsonl"), Path("raseed/../pack/ndr_events.jsonl")):
-        if candidate.exists():
-            return candidate
-    return Path("../pack/ndr_events.jsonl")
+    """The first 200 synthetic events of the pilot pack, or any file named in FAKE_TMS_SEED."""
+    return Path(os.environ.get("FAKE_TMS_SEED") or Path(__file__).resolve().parent.parent / "scripts" / "data" / "ndr_events_200.jsonl")
 
 
 def _load_seed() -> list[dict[str, Any]]:
