@@ -125,25 +125,6 @@ def _hide(pattern: re.Pattern[str], label: str, text: str) -> str:
     """Replace matches, but leave parcel numbers alone: DLV3ACC101986 holds no pincode."""
     pieces = _PARCEL_RE.split(text)
     return "".join(p if i % 2 else pattern.sub(label, p) for i, p in enumerate(pieces))
-AWB_RE = re.compile(r"\b[A-Z]{2,6}[A-Z0-9]{6,}\b")
-
-SENSITIVE_KEYS = {
-    "phone",
-    "customer_phone",
-    "mobile",
-    "name",
-    "customer_name",
-    "line1",
-    "landmark",
-    "address",
-    "address_json",
-    "tms_api_key",
-    "api_key",
-    "tms_key",
-    "password",
-    "authorization",
-}
-TEXT_KEYS = {"text", "body", "message", "remark", "courier_remark", "content", "summary", "readback"}
 
 
 def mask_phone(phone: str | None, keep: int = 2) -> str:
@@ -162,11 +143,6 @@ def mask_name(name: str | None) -> str:
     if not parts:
         return "Customer"
     return " ".join((p[0] + "•" * max(1, len(p) - 1)) for p in parts)
-
-
-def mask_pincode(pin: str | None) -> str:
-    pin = pin or ""
-    return ("•" * max(0, len(pin) - 2)) + pin[-2:] if len(pin) > 2 else "••"
 
 
 def mask_pii(
@@ -288,10 +264,3 @@ def log_event(event: str, **fields: Any) -> None:
 # ---------------------------------------------------------------------------
 # Phone normalisation
 # ---------------------------------------------------------------------------
-
-
-def normalise_phone(phone: str | None) -> str:
-    digits = re.sub(r"\D", "", phone or "")
-    if len(digits) > 10 and digits.startswith("91"):
-        digits = digits[-10:]
-    return digits[-10:] if len(digits) >= 10 else digits

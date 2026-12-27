@@ -54,7 +54,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tag.ok { background: var(--ok-soft); color: var(--ok); }
 .tag.bad { background: var(--bad-soft); color: var(--bad); }
 .tag.wait { background: var(--wait-soft); color: var(--wait); }
-.tag.desk { background: var(--desk); color: var(--desk-ink); }
+.tag.mine { background: var(--desk); color: var(--desk-ink); }
 
 /* Desk */
 .desk { display: grid; grid-template-rows: auto minmax(0, 1fr); height: calc(100dvh - 56px); }

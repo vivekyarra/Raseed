@@ -166,3 +166,14 @@ def test_the_break_demo_gets_what_it_shows(judge, ops_case):
     for needed in ('id="fix-form"', 'data-do="fix"', "PROVED", "tomorrow morning"):
         assert needed in page
     assert any(c["id"] == ops_case.id for c in judge.get("/api/ops/cases").json()["cases"])
+
+
+def test_a_status_tag_never_shares_a_name_with_a_layout_block():
+    import re
+    from pathlib import Path
+
+    css = Path("app/static/style.css").read_text(encoding="utf8")
+    tags = set(re.findall(r"\.tag\.([a-z]+)", css))
+    blocks = set(re.findall(r"^\.([a-z]+)[^\n{]*\{[^}]*(?:display|height)", css, re.M))
+    assert "mine" in tags and "desk" in blocks
+    assert not tags & blocks

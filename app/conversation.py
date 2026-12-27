@@ -54,7 +54,6 @@ from .tms import TmsClient, tms_for_case
 
 log = get_logger()
 
-SUPPORTED_LANGS = ("en", "hinglish", "hi", "ta")
 _LANG_ALIASES = {
     "english": "en",
     "en": "en",
@@ -296,10 +295,6 @@ def start_conversation(
 # ---------------------------------------------------------------------------
 # Inbound message handling
 # ---------------------------------------------------------------------------
-
-
-
-
 
 
 def _can_resume(case: Case, reading: nlu.Reading) -> bool:
@@ -1114,24 +1109,3 @@ def _handle_stop(db: Session, case: Case, text: str, lang: str, today, *, channe
 # ---------------------------------------------------------------------------
 # Small view helpers used by the UI and API
 # ---------------------------------------------------------------------------
-
-
-def messages_for_case(db: Session, case_id: str, *, masked: bool = True) -> list[dict[str, Any]]:
-    rows = list(
-        db.execute(select(Message).where(Message.case_id == case_id).order_by(Message.created_at.asc())).scalars()
-    )
-    out = []
-    for m in rows:
-        text = m.masked_text if masked else m.text
-        out.append(
-            {
-                "id": m.id,
-                "role": m.role,
-                "text": text,
-                "language": m.language,
-                "channel": m.channel,
-                "author": m.author,
-                "created_at": iso(m.created_at),
-            }
-        )
-    return out

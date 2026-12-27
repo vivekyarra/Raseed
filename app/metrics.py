@@ -328,30 +328,8 @@ def compute_pilot(db: Session, *, tenant_id: str | None = None) -> dict[str, Any
     }
 
 
-def compute_eval_summary(db: Session) -> dict[str, Any]:
-    """Read-only summary of the stored eval runs (shown in the console Eval tab)."""
-    cases = list(db.execute(select(Case).where(Case.mode == "eval")).scalars())
-    facts = _facts_for_cases(db, cases, include_holdout=True)
-    costs = _cost_summary(db, facts, ops_cost_per_contact=0.0)
-    out = _summarise(facts, costs=costs)
-    out["mode"] = "eval"
-    return out
-
-
 def open_findings_count(db: Session, tenant_id: str) -> int:
     n = db.execute(
         select(func.count(AuditFinding.id)).where(AuditFinding.tenant_id == tenant_id, AuditFinding.status == "open")
     ).scalar_one()
     return int(n or 0)
-
-
-def brand_breakdown(db: Session) -> list[dict[str, Any]]:
-    rows = db.execute(
-        select(Case.brand, Case.mode, func.count(Case.id)).where(Case.mode.in_(("ops", "pilot"))).group_by(Case.brand, Case.mode)
-    ).all()
-    out: dict[str, dict[str, Any]] = {}
-    for brand, mode, count in rows:
-        key = brand or "Unknown"
-        row = out.setdefault(key, {"brand": key, "ops": 0, "pilot": 0})
-        row[mode] = int(count or 0)
-    return sorted(out.values(), key=lambda r: -(r["ops"] + r["pilot"]))

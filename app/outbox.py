@@ -109,20 +109,10 @@ def check_expected(ship: Any, action: str, expected: dict[str, Any]) -> tuple[bo
     return False, "unknown action"
 
 
-def outbox_open_for_case(db: Session, case_id: str) -> Outbox | None:
-    return db.execute(
-        select(Outbox).where(Outbox.case_id == case_id, Outbox.state.in_(OPEN_STATES)).order_by(Outbox.created_at.desc()).limit(1)
-    ).scalar_one_or_none()
-
-
 def outbox_open_for_shipment(db: Session, tenant_id: str, awb: str) -> Outbox | None:
     return db.execute(
         select(Outbox).where(Outbox.tenant_id == tenant_id, Outbox.awb == awb, Outbox.state.in_(OPEN_STATES)).limit(1)
     ).scalar_one_or_none()
-
-
-def outbox_for_case(db: Session, case_id: str) -> list[Outbox]:
-    return list(db.execute(select(Outbox).where(Outbox.case_id == case_id).order_by(Outbox.created_at.asc())).scalars())
 
 
 def latest_verified_outbox(db: Session, case_id: str, action: str | None = None) -> Outbox | None:

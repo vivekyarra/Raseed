@@ -142,7 +142,7 @@ def _state_label(case: Case) -> str:
 
 
 def _state_class(case: Case) -> str:
-    return {"Booked": "ok", "Needs you": "bad", "With you": "desk", "Chatting": "wait"}.get(_state_label(case), "")
+    return {"Booked": "ok", "Needs you": "bad", "With you": "mine", "Chatting": "wait"}.get(_state_label(case), "")
 
 
 def _case_brief(case: Case, last_msg: Message | None, latest_outbox: Outbox | None) -> dict[str, Any]:

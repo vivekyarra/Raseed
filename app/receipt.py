@@ -20,7 +20,6 @@ from .security import (
     utcnow,
 )
 
-STEP_KEYS = ["wrote", "understood", "confirm", "write", "readback"]
 STEP_TITLES = {
     "wrote": "Customer said",
     "understood": "We understood",
@@ -81,12 +80,6 @@ def _shipment_view(ship: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _timeline_tail(ship: dict[str, Any], base_len: int = 0, limit: int = 8) -> list[dict[str, Any]]:
-    timeline = ship.get("timeline") or []
-    tail = timeline[base_len:] if base_len and len(timeline) >= base_len else timeline[-limit:]
-    return tail[-limit:]
-
-
 def _plain(action: str, p: dict[str, Any]) -> str:
     """A decision in a few plain words."""
     if action == "reattempt":
@@ -145,10 +138,8 @@ def build_receipt(db: Session, case: Case) -> dict[str, Any]:
     latest = outboxes[-1] if outboxes else None
     inbound = [m for m in messages if m.role == "customer" and (m.text or "").strip()]
     proposal = jload(case.proposal_json, {})
-    draft = jload(case.draft_json, {})
     snap = jload(case.tms_snapshot_json, {})
     last_known = snap.get("last_known") or {}
-    timeline_base = int(snap.get("timeline_base_len") or 0)
     expected_today = ist_today()
     findings = list(
         db.execute(
@@ -156,107 +147,17 @@ def build_receipt(db: Session, case: Case) -> dict[str, Any]:
         ).scalars()
     )
 
-    # --- Step 1: customer's words -----------------------------------------
-    wrote_items = [
-        {
-            "at": iso(m.created_at),
-            "language": m.language,
-            "text": mask_phones_only(m.text),
-            "channel": m.channel,
-        }
-        for m in inbound
-    ]
-    if inbound:
-        wrote_status, wrote_summary = "ok", f"{len(inbound)} customer message{'s' if len(inbound) != 1 else ''} received"
-        if inbound:
-            wrote_summary += f"; latest: “{mask_phones_only(inbound[-1].text)[:140]}”"
-    else:
-        wrote_status, wrote_summary = "pending", "No customer reply yet"
-
-    # --- Step 2: what we understood ---------------------------------------
-    understood_items: list[dict[str, Any]] = []
-    if latest:
-        und = jload(latest.understood_json, {})
-        if latest.action == "reattempt":
-            understood_items = [
-                {"label": "Intent", "value": "Schedule a re-attempt"},
-                {"label": "Requested day", "value": f"{und.get('date') or jload(latest.payload_json, {}).get('date')} ({und.get('day_word') or ''})".strip()},
-                {"label": "Time window", "value": str(und.get("slot") or jload(latest.payload_json, {}).get("slot"))},
-                {"label": "Language", "value": str(und.get("language") or case.language)},
-                {"label": "Read by", "value": str(und.get("source") or "rule")},
-            ]
-            understood_summary = f"Re-attempt on {und.get('date') or jload(latest.payload_json, {}).get('date')} in the {und.get('slot') or jload(latest.payload_json, {}).get('slot')}"
-        elif latest.action == "address":
-            p = jload(latest.payload_json, {})
-            understood_items = [
-                {"label": "Intent", "value": "Update delivery address"},
-                {"label": "House / street", "value": str(p.get("line1") or "")},
-                {"label": "Landmark", "value": str(p.get("landmark") or "")},
-                {"label": "City", "value": str(p.get("city") or "")},
-                {"label": "Pincode", "value": str(p.get("pincode") or "")},
-                {"label": "Language", "value": str(und.get("language") or case.language)},
-            ]
-            understood_summary = f"Update address to {p.get('line1')} (landmark {p.get('landmark') or '—'}), pincode {p.get('pincode')}"
-        elif latest.action == "prepaid":
-            understood_items = [
-                {"label": "Intent", "value": "Switch COD to prepaid and send payment link"},
-                {"label": "Language", "value": str(und.get("language") or case.language)},
-            ]
-            understood_summary = "Switch to prepaid and send a payment link"
-        elif latest.action == "rto":
-            understood_items = [
-                {"label": "Intent", "value": "Return the parcel to the brand (RTO)"},
-                {"label": "Language", "value": str(und.get("language") or case.language)},
-            ]
-            understood_summary = "Return the parcel to the brand"
-        elif latest.action == "opt_out":
-            understood_items = [
-                {"label": "Intent", "value": "STOP — opt out of all messages"},
-                {"label": "Language", "value": str(und.get("language") or case.language)},
-            ]
-            understood_summary = "Customer asked us to stop messaging"
-        understood_status = "ok"
-    elif proposal:
-        action = proposal.get("action")
-        understood_summary = f"Proposed {action}: waiting for the customer's YES"
-        understood_items = [{"label": "Intent", "value": str(action)}, {"label": "Awaiting", "value": "Customer confirmation"}]
-        if action == "reattempt":
-            understood_items += [
-                {"label": "Date", "value": str(proposal.get("date"))},
-                {"label": "Slot", "value": str(proposal.get("slot"))},
-            ]
-        elif action == "address":
-            understood_items += [
-                {"label": "House / street", "value": str(proposal.get("line1") or "")},
-                {"label": "Landmark", "value": str(proposal.get("landmark") or "")},
-                {"label": "Pincode", "value": str(proposal.get("pincode") or "")},
-            ]
-        understood_status = "pending"
-    elif draft:
-        understood_summary = "Collecting details (house, landmark, pincode or time slot)"
-        understood_items = [{"label": k, "value": str(v)} for k, v in draft.items() if v]
-        understood_status = "pending"
-    else:
-        understood_summary = "Nothing understood yet"
-        understood_status = "pending"
+    # --- Steps 1 and 2: what the customer said, what we understood ---------
+    wrote_status = "ok" if inbound else "pending"
+    understood_status = "ok" if latest else "pending"
 
     # --- Step 3: read-back and yes ----------------------------------------
-    confirm_items: list[dict[str, Any]] = []
     if latest:
-        confirm_items = [
-            {"label": "What we read back", "value": latest.readback_text or "—"},
-            {"label": "Customer's YES", "value": latest.customer_yes_text or "—"},
-            {"label": "Read by", "value": str(jload(latest.understood_json, {}).get("source") or "rule")},
-        ]
         if latest.readback_text and latest.customer_yes_text:
             confirm_status, confirm_summary = "ok", "Read back in full, then the customer said yes"
         else:
             confirm_status, confirm_summary = "broken", "The receipt is missing the read-back or the customer's yes"
     elif proposal and proposal.get("readback"):
-        confirm_items = [
-            {"label": "What we read back", "value": str(proposal.get("readback"))},
-            {"label": "Customer's YES", "value": "Waiting"},
-        ]
         confirm_status, confirm_summary = "pending", "Read back; waiting for the customer's YES"
     elif proposal:
         confirm_status, confirm_summary = "pending", "Waiting for customer confirmation"
@@ -264,20 +165,7 @@ def build_receipt(db: Session, case: Case) -> dict[str, Any]:
         confirm_status, confirm_summary = "pending", "Nothing read back yet"
 
     # --- Step 4: the write ------------------------------------------------
-    write_items: list[dict[str, Any]] = []
     if latest:
-        write_items = [
-            {"label": "Action", "value": latest.summary},
-            {"label": "Decision", "value": f"#{latest.decision_no}"},
-            {"label": "Idempotency key", "value": latest.idempotency_key},
-            {"label": "State", "value": latest.state},
-            {"label": "Attempts", "value": str(latest.attempts)},
-            {"label": "Last HTTP status", "value": str(latest.last_http_status) if latest.last_http_status else "—"},
-            {"label": "Sent at", "value": iso(latest.sent_at) or "Not sent yet"},
-            {"label": "Verified at", "value": iso(latest.verified_at) or "—"},
-        ]
-        if latest.last_error:
-            write_items.append({"label": "Last error", "value": latest.last_error})
         if latest.state == "verified":
             write_status, write_summary = "ok", f"One {latest.action.replace('_', ' ')} write sent and verified"
         elif latest.state == "failed":
@@ -290,41 +178,23 @@ def build_receipt(db: Session, case: Case) -> dict[str, Any]:
         write_status, write_summary = "pending", "No write sent to TMS yet"
 
     # --- Step 5: independent read-back ------------------------------------
-    readback_items: list[dict[str, Any]] = []
     live_ship: dict[str, Any] = {}
     if latest and latest.state == "verified" and jload(latest.snapshot_after_json, {}):
         live_ship = jload(latest.snapshot_after_json, {})
-        source_label = "independent read-back right after the write"
     elif last_known:
         live_ship = last_known
-        source_label = "last TMS read"
-    else:
-        source_label = "no TMS read yet"
 
     readback_status = "pending"
     readback_summary = "No change has been confirmed with the TMS yet"
     if live_ship:
         view = _shipment_view(live_ship)
-        readback_items = [
-            {"label": "Shipment status", "value": str(view.get("status") or "—")},
-            {"label": "Next attempt", "value": (f"{view['next_attempt'].get('date')} {view['next_attempt'].get('slot')}" if isinstance(view.get("next_attempt"), dict) else "—")},
-            {"label": "Payment", "value": f"{view.get('payment_mode') or '—'}" + (f" · link: {view.get('payment_link')}" if view.get("payment_link") else "")},
-            {"label": "Address", "value": (", ".join(str(x) for x in [view["address"].get("line1"), view["address"].get("landmark"), view["address"].get("city"), view["address"].get("pincode")] if x) if isinstance(view.get("address"), dict) else "—")},
-            {"label": "Opted out", "value": str(bool(view.get("opted_out")))},
-            {"label": "Source", "value": source_label},
-        ]
-        tail = _timeline_tail(live_ship, timeline_base)
-        timeline_lines = [f"{ev.get('event')}: {ev.get('detail')}" for ev in tail]
         if latest and latest.state == "verified":
             expected = jload(latest.expected_json, {}) or derive_expected(latest.action, jload(latest.payload_json, {}))
             matched, why = check_expected(live_ship, latest.action, expected)
-            if latest.action == "opt_out" and latest.state == "verified":
-                matched=True
-            if matched:
+            if matched or latest.action == "opt_out":
                 readback_status, readback_summary = "ok", f"TMS read-back matches: {why}"
             else:
                 readback_status, readback_summary = "broken", f"TMS no longer matches what we verified: {why}"
-                readback_items.append({"label": "Mismatch", "value": why})
         elif latest and latest.state == "failed":
             readback_status, readback_summary = "ok", "TMS shows no change from the rejected write"
         elif latest and latest.state in {"unknown", "sent", "pending"}:
@@ -333,38 +203,21 @@ def build_receipt(db: Session, case: Case) -> dict[str, Any]:
             readback_status, readback_summary = "ok", "TMS confirms the opt-out"
         else:
             readback_summary = "Initial TMS read (no write yet)"
-        if timeline_lines:
-            readback_items.append({"label": "Timeline (after our first read)", "value": " | ".join(timeline_lines[-5:])})
     elif case.state == "opted_out":
-        readback_items = [{"label": "Shipment status", "value": "Local opt-out recorded; TMS opt-out not confirmed"}]
         readback_summary = "Local opt-out recorded; TMS opt-out not confirmed"
 
-    steps = [
-        {
-            "key": "wrote", "n": 1, "title": STEP_TITLES["wrote"], "status": wrote_status, "summary": wrote_summary,
-            "items": wrote_items, "kind": "messages",
-        },
-        {
-            "key": "understood", "n": 2, "title": STEP_TITLES["understood"], "status": understood_status, "summary": understood_summary,
-            "items": understood_items, "kind": "fields",
-        },
-        {
-            "key": "confirm", "n": 3, "title": STEP_TITLES["confirm"], "status": confirm_status, "summary": confirm_summary,
-            "items": confirm_items, "kind": "fields",
-        },
-        {
-            "key": "write", "n": 4, "title": STEP_TITLES["write"], "status": write_status, "summary": write_summary,
-            "items": write_items, "kind": "fields",
-        },
-        {
-            "key": "readback", "n": 5, "title": STEP_TITLES["readback"], "status": readback_status, "summary": readback_summary,
-            "items": readback_items, "kind": "fields",
-        },
-    ]
-
     lines = _step_lines(inbound, latest, proposal, live_ship)
-    for step in steps:
-        step["lines"] = lines[step["key"]]
+    statuses = {
+        "wrote": wrote_status,
+        "understood": understood_status,
+        "confirm": confirm_status,
+        "write": write_status,
+        "readback": readback_status,
+    }
+    steps = [
+        {"key": key, "n": n, "title": title, "status": statuses[key], "lines": lines[key]}
+        for n, (key, title) in enumerate(STEP_TITLES.items(), 1)
+    ]
 
     # --- What broke and how to fix it --------------------------------------
     broken_step: str | None = None
@@ -458,15 +311,6 @@ def refresh_receipt(db: Session, case: Case) -> dict[str, Any]:
     else:
         row.data_json = jdump(data)
     return data
-
-
-def get_receipt(db: Session, case: Case) -> dict[str, Any]:
-    row = db.execute(select(Receipt).where(Receipt.case_id == case.id)).scalar_one_or_none()
-    if row is not None:
-        data = jload(row.data_json, {})
-        if data and data.get("awb") == case.awb:
-            return data
-    return refresh_receipt(db, case)
 
 
 def refresh_from_tms(db: Session, case: Case, client=None, *, actor: str = "ops") -> tuple[dict[str, Any] | None, str | None]:
