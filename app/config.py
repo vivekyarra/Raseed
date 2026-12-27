@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     pilot_target_rto_rate: float = 0.24
     pilot_holdout_rate: float = 0.25
     poll_max_new: int = 8
+    poll_since: str = ""  # go-live time: the schedule opens failures after this, the desk keeps the backlog
     enable_break_switch: bool = True
     enable_sandbox_tools: bool = True
 
