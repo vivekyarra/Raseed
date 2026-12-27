@@ -22,7 +22,6 @@ class BrandConfig:
     quiet_start_ist: int = 9
     quiet_end_ist: int = 20
     high_value_threshold: int = 5000
-    max_reattempts: int = 3
     signature: str = ""
 
 

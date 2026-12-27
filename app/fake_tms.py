@@ -319,12 +319,6 @@ async def create_ndr(request: Request):
     return JSONResponse(_event_view(tenant, event), status_code=201)
 
 
-def _write_guards(ship: dict[str, Any]) -> JSONResponse | None:
-    if ship.get("opted_out"):
-        return _err(409, "OPTED_OUT", "Customer opted out of messages")
-    return None
-
-
 @app.post("/v1/shipments/{awb}/reattempt")
 async def reattempt(awb: str, request: Request):
     token, tenant = _auth(request)

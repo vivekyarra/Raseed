@@ -17,7 +17,6 @@ PIN_PREFIX_CITY = {
     "110": "Delhi", "226": "Lucknow", "302": "Jaipur", "400": "Mumbai", "411": "Pune",
     "500": "Hyderabad", "560": "Bengaluru", "600": "Chennai", "641": "Coimbatore", "800": "Patna",
 }
-WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 MONTHS = [
     "january",
     "february",
@@ -229,10 +228,6 @@ def next_quiet_end(now_ist: datetime | None = None, start: int = 9) -> datetime:
 
 def is_pincode_shape(pin: str | None) -> bool:
     return bool(pin and re.fullmatch(r"[1-9]\d{5}", pin.strip()))
-
-
-def is_five_digit(pin: str | None) -> bool:
-    return bool(pin and re.fullmatch(r"\d{5}", pin.strip()))
 
 
 def city_for_pincode(pin: str | None, fallback: str | None = None) -> str:

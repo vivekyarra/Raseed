@@ -122,9 +122,6 @@ _WANT = _compile(
     "i want it|want it|want the parcel|want the order|i need it|need it|still want|still need|yes i want|keep it|will take it|will accept|i will be home|will be available|"
     "chahiye|chaiye|chahie|le lunga|le lungi|le loonga|rakh lunga|चाहिए|ले लूंगा|ले लूंगी|வேண்டும்|வேணும்|venum|वापस मत"
 )
-_AVAILABLE = _compile(
-    "works|work|fine|free|available|home|ok|okay|good|possible|suits|convenient|theek|thik|chalega|rahunga|rahungi|rahenge|milunga|ठीक|रहूंगा|चलेगा|சரி|இருப்பேன்"
-)
 
 _STOP_WORD = _compile("stop|unsubscribe|opt out|optout|opt-out")
 _STOP_FILLER = _words("please pls plz now all it this me ok sir just i want to messages message msgs msg texts karo kar do band bhejna sending from stop unsubscribe opt out optout opt-out")
@@ -302,7 +299,6 @@ _ANYTIME = _compile("anytime|any time|any slot|whenever|whole day|full day|all d
 _NEG_BEFORE = _words("not dont cant cannot never except avoid wont without skip")
 _NEG_AFTER = _words("nahi nahin nhi naa mat na not cant wont impossible नहीं नही मत ना வேண்டாம் வேணாம் இல்லை முடியாது முடியல illai vendam venam mudiyathu")
 _PAST = _words("tha thi aaya aaye aayi gaya gayi hua hui था थी आया आए गया गई हुआ வந்தார் வந்தது வந்தீர்கள்")
-_PAST_EN = _words("missed came yesterday")
 _CORRECTION = _compile("no wait|wait|sorry|actually|rather|instead|i mean|nahi nahi|matlab|balki|नहीं नहीं|मतलब|बल्कि|இல்லை இல்லை|இல்ல இல்ல|वेண்டாம் வேண்டாம்|nhi nhi|no no|arre nahi|अरे नहीं")
 
 
@@ -514,10 +510,6 @@ def _read_when(text: str, today: date) -> Reading:
 
 def parse_day(text: str, today: date) -> Reading:
     return _read_when(text, today)
-
-
-def parse_slot(text: str) -> Reading:
-    return _read_when(text, date.today())
 
 
 # ---------------------------------------------------------------------------

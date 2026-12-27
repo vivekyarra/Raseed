@@ -24,7 +24,7 @@ from sqlalchemy import text
 from .config import get_settings
 from .db import SessionLocal, get_setting, set_setting
 from .models import TmsCall
-from .security import get_logger, log_event, mask_for_log, tenant_id_for_key
+from .security import get_logger, log_event, tenant_id_for_key
 
 log = get_logger()
 
@@ -399,7 +399,3 @@ def tms_for_case(case: Any) -> TmsClient:
     from .security import decrypt_secret
 
     return TmsClient(decrypt_secret(case.tms_key_enc or ""))
-
-
-def register_route_helpers() -> None:  # pragma: no cover - tiny convenience for docs
-    log.debug("tms helpers %s", mask_for_log({"ok": True}))

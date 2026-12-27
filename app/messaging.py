@@ -211,15 +211,3 @@ def deliver_agent_message(
             awb=case.awb, tenant_id=case.tenant_id, actor=author, message_id=msg.id,
         )
     return msg
-
-
-def append_outbound_meta(kind: str, **extra: Any) -> dict[str, Any]:
-    d = {"kind": kind}
-    d.update(extra)
-    return d
-
-
-def time_left(now: datetime, due: datetime | None) -> float | None:
-    if due is None:
-        return None
-    return (due - now).total_seconds()
