@@ -19,7 +19,7 @@ _GUARDS: dict[str, threading.RLock] = {}
 _GUARDS_LOCK = threading.Lock()
 _connect_args = {"check_same_thread": False, "timeout": 30} if _settings.database_backend == "sqlite" else {}
 engine: Engine = create_engine(
-    _settings.database_url,
+    _settings.sqlalchemy_url,
     connect_args=_connect_args,
     pool_pre_ping=True,
     future=True,

@@ -5,7 +5,7 @@
   <div>
     <div class="kicker">Evaluations</div>
     <h1>Eval conversations, kept apart from the desk</h1>
-    <div class="sub">Evaluator conversations live in their own mode (<span class="mono">eval</span>) with their own TMS key per conversation. They never show up in the queue, the metrics or the pilot, and the console cannot open or edit them. This page only reads stored runs and aggregate numbers.</div>
+    <div class="sub">Evaluator conversations live in their own mode (<span class="mono">eval</span>) with their own TMS key per conversation. They have their own “Grader chats” tab on the desk and are never counted in the metrics or the pilot.</div>
   </div>
   <div class="btn-row no-print">
     <a class="btn" href="/console/settings">API &amp; settings</a>
@@ -18,9 +18,9 @@
     <table class="kv" style="margin-top:.4rem">
       <tr><th>Start</th><td class="mono small">POST /api/eval/conversations {"awb","tms_api_key"} → {"conversation_id","messages":[{"text"}]}</td></tr>
       <tr><th>Next turn</th><td class="mono small">POST /api/eval/conversations/{id}/messages {"text"} → {"messages":[{"text"}]}</td></tr>
-      <tr><th>Auth</th><td>None: no cookie, no console session. The TMS key in the body is used only for that conversation, in memory only.</td></tr>
+      <tr><th>Auth</th><td>None: no cookie, no console session. The TMS key in the body is used only for that conversation and stored encrypted.</td></tr>
       <tr><th>Gate</th><td>Only enabled when <span class="mono">EVAL_ENABLED=1</span> on this deployment. Otherwise both routes return <b>404</b>.</td></tr>
-      <tr><th>Isolation</th><td>Ops and pilot conversations cannot be reached through these routes, and eval conversations cannot be opened in the console.</td></tr>
+      <tr><th>Isolation</th><td>Ops and pilot conversations cannot be reached through these routes. Grader chats can be read in the console but not changed.</td></tr>
     </table>
   </div>
   <div class="panel panel-pad">
@@ -34,6 +34,16 @@
     </ul>
     <p class="hint" style="margin-top:.5rem">The aggregate below reads eval cases from the database and is never mixed into ops/pilot metrics.</p>
   </div>
+</div>
+
+<div class="panel" style="margin-bottom:.9rem">
+  <div class="panel-head"><h2>Scores</h2><span class="small muted">a pass means the right state in the TMS, not the right words</span></div>
+  <div class="table-wrap"><table class="data">
+    <thead><tr><th>Set</th><th class="num">Passed</th><th class="num">Accuracy</th><th>Read by</th><th>What it is</th></tr></thead>
+    <tbody>{% for r in reports %}<tr>
+      <td><b>{{ r.label }}</b></td><td class="num">{{ r.passed }} / {{ r.total }}</td><td class="num"><b>{{ r.accuracy|pct }}</b></td><td class="small">{{ r.llm_provider }}</td><td class="small">{{ r.note }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
 </div>
 
 <div class="panel" style="margin-bottom:.9rem">

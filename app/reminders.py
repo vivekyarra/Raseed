@@ -24,7 +24,7 @@ from .messaging import deliver_agent_message, is_opted_out
 from .models import Case, Message
 from .outbox import outbox_open_for_shipment, recover_open_outboxes
 from .policy import ist_now, within_quiet_hours
-from .security import decrypt_secret, get_logger, iso, utcnow
+from .security import decrypt_secret, get_logger, iso, parse_iso, utcnow
 from .tms import TmsClient, TmsRateLimitWait
 
 log = get_logger()
@@ -175,13 +175,8 @@ def run_followups(db: Session, *, now: datetime | None = None, limit: int = 200)
 
 def is_holdout_awb(awb: str, rate: float) -> bool:
     """Deterministic draw so re-polling the same NDR never flips the assignment."""
-    if rate <= 0:
-        return False
-    if rate >= 1:
-        return True
     digest = hashlib.sha256(f"raseed-holdout:{awb}".encode("utf-8")).hexdigest()
-    value = int(digest[:8], 16) / float(0xFFFFFFFF)
-    return value < rate
+    return int(digest[:8], 16) / 0x100000000 < rate
 
 
 def assign_holdout(awb: str, *, mode: str, rate: float | None = None) -> bool:
@@ -270,7 +265,7 @@ def ingest_ndr_page(
     if not first.ok or not isinstance(first.data, dict):
         return {"ok": False, "error": first.error_text()[:160], "created": 0}
     total = int(first.data.get("total") or 0)
-    page = max(1, -(-total // per_page))
+    page = max(1, min(-(-total // per_page), 2000))
     created = seen = skipped = pages = 0
     errors: list[str] = []
     while page >= 1 and pages < max_pages and created < max_new:
@@ -368,6 +363,18 @@ def run_cron_tick(
         except Exception as exc:
             db.rollback()
             summary["poll"] = {"ok": False, "error": type(exc).__name__, "created": 0}
+    last_audit = parse_iso(get_setting(db, "audit_last_auto", ""))
+    if recover and (last_audit is None or started - last_audit > timedelta(hours=24)):
+        try:
+            client = ops_client(db)
+            if client:
+                from .auditor import run_audit
+
+                summary["audit"] = run_audit(db, client, limit=10)
+                set_setting(db, "audit_last_auto", iso(started))
+        except Exception as exc:
+            db.rollback()
+            summary["audit"] = {"error": type(exc).__name__}
     finished = utcnow()
     summary["finished_at"] = iso(finished)
     try:

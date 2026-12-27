@@ -642,11 +642,9 @@ def day_only_ack(lang: str, *, excluded_today: bool = False) -> str:
     return ask_slot(lang)
 
 
-def unknown_ask(lang: str, *, max_date: date | str, has_draft: bool = False) -> str:
+def unknown_ask(lang: str, *, max_date: date | str) -> str:
     lang = norm_lang(lang)
     dt = date_text(max_date)
-    if has_draft:
-        return ask_slot(lang) if lang != "ta" else ask_slot(lang)
     if lang == "en":
         return (
             f"I want to get this right. Would you like a re-attempt (send a day up to {dt} and morning/afternoon/evening), "

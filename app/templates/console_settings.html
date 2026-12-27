@@ -15,7 +15,7 @@
     <table class="kv" style="margin-top:.5rem">
       <tr><th>TMS base URL</th><td class="mono small">{{ tms_base_url }}</td></tr>
       <tr><th>TMS API key</th><td>{% if tms_ready %}<span class="chip chip-ok">configured</span> <span class="small muted">{{ key_source }} · tenant <span class="mono">{{ tenant_id }}</span></span>{% else %}<span class="chip chip-broken">not configured</span> <span class="small muted">set TMS_API_KEY</span>{% endif %}</td></tr>
-      <tr><th>Database</th><td>{% if settings.database_backend == 'postgres' %}<span class="chip chip-ok">PostgreSQL</span>{% else %}<span class="chip chip-neutral">SQLite local file</span>{% endif %} <span class="small muted">DATABASE_URL switches to Postgres</span></td></tr>
+      <tr><th>Database</th><td>{% if settings.database_backend == 'postgresql' %}<span class="chip chip-ok">PostgreSQL</span>{% else %}<span class="chip chip-neutral">SQLite local file</span>{% endif %} <span class="small muted">DATABASE_URL switches to Postgres</span></td></tr>
       <tr><th>Eval routes</th><td>{% if eval_enabled %}<span class="chip chip-ok">enabled</span> <span class="small muted">EVAL_ENABLED=1</span>{% else %}<span class="chip chip-neutral">disabled → 404</span> <span class="small muted">set EVAL_ENABLED=1 on the eval deployment</span>{% endif %}</td></tr>
       <tr><th>LLM reader (optional)</th><td>{{ llm_provider }} <span class="small muted">rules always run first; the model only reads masked text</span></td></tr>
       <tr><th>Break switch</th><td>{% if breaks %}<span class="chip chip-ok">enabled</span>{% else %}<span class="chip chip-neutral">disabled</span> <span class="small muted">ENABLE_BREAK_SWITCH=1</span>{% endif %} · <a href="/console/break">open it</a></td></tr>
@@ -41,7 +41,7 @@
         {% else %}
         <p class="small muted">No tick has run yet.</p>
         {% endif %}
-        <p class="hint" style="margin-top:.5rem">The tick does three things, in order: <b>recovery</b> (unfinished writes: read the TMS first, then retry the same key), <b>reminders</b> (one reminder after 30 minutes, then hand to a human at 60; never in quiet hours 9 pm–9 am IST, never after STOP), and optionally <b>poll</b> the TMS NDR feed for new cases.</p>
+        <p class="hint" style="margin-top:.5rem">The tick does three things, in order: <b>recovery</b> (unfinished writes: read the TMS first, then retry the same key), <b>reminders</b> (one reminder after 30 minutes, then hand to a human at 60; never in quiet hours 8 pm–9 am IST, never after STOP), and optionally <b>poll</b> the TMS NDR feed for new cases.</p>
         {% if not read_only %}
         <div class="btn-row" style="margin-top:.6rem">
           <button class="btn btn-primary" type="button" id="btn-tick-now">Run tick now (with poll)</button>
@@ -54,11 +54,11 @@
       <h2 style="font-size:1rem">Endpoints a scheduler or the TMS can call</h2>
       <table class="kv" style="margin-top:.4rem">
         <tr><th class="mono small">POST /api/cron/tick</th><td class="small">Header <span class="mono">x-cron-secret</span>. Optional JSON <span class="mono">{"poll":true,"recover":true,"followups":true,"mode":"ops"}</span>. Returns a summary.</td></tr>
-        <tr><th class="mono small">POST /api/webhook/tms</th><td class="small">Header <span class="mono">x-webhook-secret</span>. Accepts one NDR event object or <span class="mono">{"events":[...]}</span>.</td></tr>
+        <tr><th class="mono small">POST /api/webhook/tms</th><td class="small">Header <span class="mono">x-webhook-secret</span> or <span class="mono">?secret=</span>. Accepts one NDR event object or <span class="mono">{"events":[...]}</span>.</td></tr>
         <tr><th class="mono small">POST /twilio/voice/&lt;token&gt;</th><td class="small">Twilio voice webhook (speech gather). Checked with <span class="mono">X-Twilio-Signature</span> when a Twilio auth token is set.</td></tr>
         <tr><th class="mono small">GET /health</th><td class="small">DB reachable, wiring summary — no secrets.</td></tr>
       </table>
-      <p class="hint" style="margin-top:.5rem">On Vercel, <span class="mono">vercel.json</span> schedules the tick as a cron. On any other host, point a scheduler (cron-job.org, GitHub Actions, EasyCron) at <span class="mono">POST /api/cron/tick</span> every few minutes.</p>
+      <p class="hint" style="margin-top:.5rem">A GitHub Actions schedule calls the tick every 10 minutes (<span class="mono">.github/workflows/tick.yml</span>). GitHub can run it late, so check “Last tick” above.</p>
     </div>
   </div>
 </div>
@@ -73,7 +73,7 @@ pip install -r requirements.txt
 # one command: starts the fake TMS + the app, migrates, seeds the desk
 python -m scripts.run_demo
 #   → app on http://127.0.0.1:8000 · desk login desk / raseed-demo
-#   → read-only demo login button on /login (judge / raseed-readonly)
+#   → "Enter as a judge" on /login needs no password
 
 # real sandbox tenant instead of the fake TMS
 set TMS_API_KEY=...               # your sandbox API key

@@ -172,7 +172,7 @@ def parse_address_message(text: str, *, expecting: str | None = None) -> Address
                 continue
             rest, landmark = _split_landmark(part)
             if landmark:
-                landmark = _tidy(re.sub(r"^(?:the|a)\s+|\s+(?:hai|है|please)$", "", _tidy(landmark), flags=re.IGNORECASE))
+                landmark = _tidy(re.sub(r"(?:^(?:the|a)\s+)|(?:\s+(?:hai|है|please)$)", "", _tidy(landmark), flags=re.IGNORECASE))
                 if re.match(r"(?:me|us|my|here|this|mera|meri|mere|yahan)\b", landmark, re.IGNORECASE):
                     landmark = ""  # "the ATM near me" is not a landmark
                 if landmark and not _is_chat(landmark):
@@ -181,7 +181,7 @@ def parse_address_message(text: str, *, expecting: str | None = None) -> Address
                 part = rest.strip()
                 if not part or _is_chat(part):
                     continue
-            part = re.sub(r"^(?:ab|now|abhi|अब|இப்போ)\s+|\s+(?:me|mein|में|pe|par)\s+(?:rehta|rehti|rehte|rahta|रहता|रहती|रहते)\S*(?:\s+\S+)?$", "", part, flags=re.IGNORECASE)
+            part = re.sub(r"(?:^(?:ab|now|abhi|अब|இப்போ)\s+)|(?:\s+(?:me|mein|में|pe|par)\s+(?:rehta|rehti|rehte|rahta|रहता|रहती|रहते)\S*(?:\s+\S+)?$)", "", part, flags=re.IGNORECASE)
             if not line_parts:
                 lead = _LEAD.match(part)
                 if lead and _LETTER.search(part[lead.end() :] + "x") and (re.search(r"\d", part[lead.end() :]) or _PLACE.search(part[lead.end() :])):

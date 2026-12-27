@@ -86,6 +86,12 @@ REASONS = [
 ]
 LANGUAGE_NAMES = {"en": "English", "hinglish": "Hinglish", "hi": "हिंदी", "ta": "தமிழ்"}
 LANGUAGE_OPTIONS = [("en", "English"), ("hinglish", "Hinglish"), ("hi", "हिंदी"), ("ta", "தமிழ்")]
+EVAL_REPORTS = [
+    ("sample_conversations", "300 sample conversations", "The pack's own samples. We could see these while building."),
+    ("blind_first_run", "Blind set 1, first run", "120 chats written by someone who never saw the agent. Committed before the run."),
+    ("blind2_first_run", "Blind set 2, first run", "120 new chats, after fixing what set 1 showed us."),
+    ("blind3_first_run", "Blind set 3, first run", "120 new chats, after fixing what set 2 showed us."),
+]
 BUCKETS = [
     ("all", "All"),
     ("needs_human", "Needs a human"),
@@ -611,7 +617,7 @@ def _twilio_signature_ok(request: Request, params: dict[str, str]) -> bool:
     if request.url.query:
         url += "?" + request.url.query
     payload = url + "".join(f"{k}{params[k]}" for k in sorted(params))
-    digest = hmac.new(s.twilio_auth_token.encode("utf-8"), payload.encode("utf-8"), hashlib.sha1).digest()
+    digest = hmac.new(s.twilio_auth_token.encode("utf-8"), payload.encode("utf-8"), hashlib.sha1).digest()  # NOSONAR: Twilio signs with HMAC-SHA1
     return hmac.compare_digest(b64encode(digest).decode("ascii"), header)
 
 
@@ -1379,6 +1385,17 @@ def console_break(request: Request, db: Session = Depends(get_db)) -> Response:
     )
 
 
+def _eval_reports() -> list[dict[str, Any]]:
+    """Scores committed with the code, so the live console shows the same numbers as the README."""
+    out = []
+    for name, label, note in EVAL_REPORTS:
+        path = BASE_DIR.parent / "evals" / "reports" / f"{name}.json"
+        if path.exists():
+            r = json.loads(path.read_text(encoding="utf-8"))
+            out.append({"label": label, "note": note, **{k: r.get(k) for k in ("passed", "total", "accuracy", "llm_provider", "cost_inr", "by_action")}, "failed": len(r.get("failures") or [])})
+    return out
+
+
 @app.get("/console/evals", response_class=HTMLResponse)
 def console_evals(request: Request, db: Session = Depends(get_db)) -> Response:
     user = current_user(request)
@@ -1404,7 +1421,7 @@ def console_evals(request: Request, db: Session = Depends(get_db)) -> Response:
     ]
     return render_template(
         "console_evals.html",
-        _console_ctx(request, user, db, "evals", runs=run_rows, live=live),
+        _console_ctx(request, user, db, "evals", runs=run_rows, live=live, reports=_eval_reports()),
     )
 
 

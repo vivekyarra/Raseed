@@ -246,7 +246,7 @@ def run(args: argparse.Namespace) -> int:
     c.check("Writes after opt-out are refused (409 OPTED_OUT)", st == 409 and "OPTED_OUT" in code, f"HTTP {st}, code={code}")
     st, ndr_after, _ = c.call("GET", f"/v1/ndr?awb={new_awb}")
     nrows = ndr_after.get("data") if isinstance(ndr_after, dict) else None
-    c.check("Opted-out NDR is still visible in the feed (why the app keeps its own opt-out block)", st == 200 and isinstance(nrows, list) and len(nrows) >= 0, f"HTTP {st}, rows={len(nrows) if isinstance(nrows, list) else '?'}")
+    c.check("Opted-out NDR is still visible in the feed (why the app keeps its own opt-out block)", st == 200 and isinstance(nrows, list) and len(nrows) > 0, f"HTTP {st}, rows={len(nrows) if isinstance(nrows, list) else '?'}")
 
     print("")
     print(f"{'All checks passed' if c.failed == 0 else f'{c.failed} check(s) failed'} ({c.calls} TMS calls).")

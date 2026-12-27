@@ -69,6 +69,14 @@ class Settings(BaseSettings):
         return self.env.lower() in {"production", "prod"}
 
     @property
+    def sqlalchemy_url(self) -> str:
+        """Neon and Vercel hand out postgres:// URLs. Name the driver so SQLAlchemy never has to guess."""
+        for prefix in ("postgres://", "postgresql://"):
+            if self.database_url.startswith(prefix):
+                return "postgresql+psycopg2://" + self.database_url[len(prefix):]
+        return self.database_url
+
+    @property
     def database_backend(self) -> str:
         return "postgresql" if self.database_url.startswith("postgres") else "sqlite"
 
