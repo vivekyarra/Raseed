@@ -579,8 +579,8 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 
     report_path = Path(args.report).resolve() if args.report else (ROOT / "evals" / "reports" / f"{name}.json")
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report["report_path"] = str(report_path)
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    report["report_path"] = str(report_path)
 
     if tmp_db:
         for suffix in ("", "-wal", "-shm"):
