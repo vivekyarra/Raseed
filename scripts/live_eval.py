@@ -1,6 +1,6 @@
 """Score a dataset against a deployed Raseed on the real TMS sandbox (this is where Gemini is on).
 
-    python -m scripts.live_eval https://your-app.vercel.app evals/blind4.jsonl
+    python -m scripts.live_eval https://your-app.vercel.app blind4
 
 Five conversations share one sandbox key, so each key stays inside its 30 requests a minute.
 The TMS decides: a pass means the shipment ended in the right state, and only that state.
@@ -17,7 +17,7 @@ import httpx
 from scripts.live_smoke import expected_day, tms_call
 from scripts.run_eval import canon
 
-REPORTS = Path(__file__).resolve().parent.parent / "evals" / "reports"
+EVALS = Path(__file__).resolve().parent.parent / "evals"
 
 
 def verdict(gold: dict, ship: dict, replies: list[list[str]]) -> str:
@@ -57,7 +57,11 @@ def run_group(app_url: str, rows: list[dict]) -> list[dict]:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    app_url, dataset = sys.argv[1].rstrip("/"), Path(sys.argv[2])
+    sets = {p.stem: p for p in EVALS.glob("*.jsonl")}
+    if len(sys.argv) < 3 or sys.argv[2] not in sets:
+        print(f"Usage: python -m scripts.live_eval <app url> <{'|'.join(sets)}> [--save]")
+        return 2
+    app_url, dataset = sys.argv[1].rstrip("/"), sets[sys.argv[2]]
     rows = [json.loads(line) for line in dataset.read_text(encoding="utf-8").splitlines() if line.strip()]
     reader = httpx.get(f"{app_url}/health", timeout=60).json()["llm_reader"]
     groups = [rows[i : i + 5] for i in range(0, len(rows), 5)]
@@ -66,8 +70,8 @@ def main() -> int:
     failures = [r for r in results if r["problem"]]
     passed = len(results) - len(failures)
     report = {"name": f"{dataset.stem}_live", "dataset": dataset.name, "llm_provider": f"rules + {reader}", "total": len(results), "passed": passed, "accuracy": round(passed / len(results), 4), "failures": failures}
-    if len(sys.argv) > 3:
-        (REPORTS / f"{sys.argv[3]}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    if "--save" in sys.argv:
+        (EVALS / "reports" / f"{dataset.stem}_live.json").write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"{passed}/{len(results)} ({report['accuracy']:.0%}) read by {report['llm_provider']}")
     turns = {r["conversation_id"]: r["customer_turns"] for r in rows}
     for f in failures:

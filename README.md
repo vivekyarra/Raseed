@@ -46,7 +46,7 @@ Sets 1 to 3 used **rules only**, so they show the floor if Gemini is down. Four 
 ```bash
 python -m scripts.run_eval                                  # the 300 samples
 python -m scripts.run_eval --dataset evals/blind3.jsonl     # any other set, no keys needed
-python -m scripts.live_eval https://raseed-pi.vercel.app evals/blind4.jsonl   # live, with Gemini
+python -m scripts.live_eval https://raseed-pi.vercel.app blind4   # live, with Gemini
 ```
 
 ## Run it

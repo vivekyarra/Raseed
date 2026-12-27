@@ -92,3 +92,8 @@ def test_a_busy_model_is_retried_once(monkeypatch):
     answers = [httpx.Response(403), httpx.Response(200)]
     monkeypatch.setattr(httpx.Client, "post", lambda *a, **k: answers.pop(0))
     assert llm._call_gemini("hi", "m")[3] == "gemini 403" and len(answers) == 1
+
+
+def test_parcel_numbers_stay_readable_but_a_glued_pincode_does_not():
+    from app.security import mask_pii
+    assert mask_pii("Parcel DLV3ACC101986 to pin560038, call 9876543210") == "Parcel DLV3ACC101986 to pin[PINCODE], call [PHONE]"
