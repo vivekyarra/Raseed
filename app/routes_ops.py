@@ -43,7 +43,7 @@ def ops_cases(
     for r in rows:
         r["updated_at"] = iso(r["updated_at"])
         r["created_at"] = iso(r["created_at"])
-    return JSONResponse({"cases": rows, "counts": _bucket_counts(db, mode if mode in {"ops", "pilot", "all"} else "ops")})
+    return JSONResponse({"cases": rows})
 
 
 @router.get("/api/ops/cases/{case_id}")

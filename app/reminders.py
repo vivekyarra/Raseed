@@ -74,7 +74,7 @@ def process_case_followups(db: Session, case: Case, sim_now: datetime, *, respec
     if not case.reminder_sent and case.reminder_due_at and case.reminder_due_at <= sim_now:
         prop = jload(case.proposal_json, {}) or {}
         lang = brand_lang(case, (prop.get("language") if isinstance(prop, dict) else None) or case.language)
-        text = replies.reminder_message(lang, proposal_readback=(prop.get("readback") if isinstance(prop, dict) else None))
+        text = replies.reminder_message(lang, brand=case.brand or "", proposal_readback=(prop.get("readback") if isinstance(prop, dict) else None))
         msg = deliver_agent_message(
             db,
             case,

@@ -16,16 +16,30 @@ from .brands import brand_config
 from .config import get_settings
 from .conversation import StartError, handle_inbound, start_conversation
 from .db import get_setting
-from .models import Case, Message, Outbox
-from .receipt import build_receipt
+from .models import Case, Message
 from .reminders import ops_client
 from .security import chat_token, get_logger, iso, utcnow, verify_chat_token
 from .tms import TmsRateLimitWait
 from .routes_eval import EvalMessageIn
-from .web import LANGUAGE_NAMES, COOKIE_NAME, base_ctx, current_user, get_db, rate_ok, render_template, safe_next, set_cookie
+from .web import REASON_LABELS, LANGUAGE_NAMES, COOKIE_NAME, base_ctx, current_user, get_db, rate_ok, render_template, safe_next, set_cookie
 
 log = get_logger()
 router = APIRouter()
+
+# A real receipt from the live desk. Fixed, so nothing a visitor types can reach the front page.
+EXAMPLE_RECEIPT = {
+    "awb": "DLVS5540AEA7", "brand": "Wakefit", "header": {"reason_code": "CUSTOMER_NOT_REACHABLE"}, "latest_outbox": {"state": "verified"},
+    "steps": [
+        {"n": n, "status": "ok", "title": title, "lines": [{"text": text, "kind": kind}]}
+        for n, title, text, kind in (
+            (1, "Customer said", "kal shaam ko aa jao", "quote"),
+            (2, "We understood", "Deliver Monday, 28 Dec, 5pm–9pm", "plain"),
+            (3, "Customer agreed", "haan", "quote"),
+            (4, "We changed", "1 change sent · 1 try", "plain"),
+            (5, "TMS now says", "Booked for Monday, 28 Dec, 5pm–9pm", "plain"),
+        )
+    ],
+}
 
 
 @router.get("/health")
@@ -54,24 +68,8 @@ def health(db: Session = Depends(get_db)) -> JSONResponse:
 
 
 @router.get("/", response_class=HTMLResponse)
-def landing(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
-    # Show the most recent verified re-attempt receipt as the front-page example.
-    example_case = db.execute(
-        select(Case)
-        .join(Outbox, Outbox.case_id == Case.id)
-        .where(Case.mode.in_(("ops", "pilot")), Outbox.action == "reattempt", Outbox.state == "verified")
-        .order_by(Outbox.verified_at.desc())
-        .limit(1)
-    ).scalar_one_or_none()
-    if example_case is None:
-        example_case = db.execute(
-            select(Case).where(Case.mode.in_(("ops", "pilot"))).order_by(Case.created_at.desc()).limit(1)
-        ).scalar_one_or_none()
-    example = build_receipt(db, example_case) if example_case is not None else None
-    return render_template(
-        "landing.html",
-        base_ctx(request, example=example, example_case=example_case, steps=(example or {}).get("steps", [])),
-    )
+def landing(request: Request) -> HTMLResponse:
+    return render_template("landing.html", base_ctx(request, r=EXAMPLE_RECEIPT))
 
 
 @router.get("/login", response_class=HTMLResponse)
@@ -106,9 +104,9 @@ def login_submit(
 
 
 @router.post("/login/demo")
-def login_demo(request: Request) -> Response:
+def login_demo(next: str = Form(default="/console")) -> Response:
     s = get_settings()
-    resp = RedirectResponse("/console", status_code=303)
+    resp = RedirectResponse(safe_next(next), status_code=303)
     set_cookie(resp, s.demo_username, "demo")
     return resp
 
@@ -158,7 +156,7 @@ def _chat_payload(db: Session, case: Case, *, after: datetime | None = None) -> 
 def chat_page(token: str, request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     case = _case_from_token(token, db)
     if case is None:
-        return render_template("chat_missing.html", base_ctx(request), status_code=404)
+        return render_template("message.html", base_ctx(request, heading="Chat not found", detail="Ask the brand for a new link.", href="/", link="Home"), status_code=404)
     return render_template(
         "chat.html",
         base_ctx(
@@ -218,8 +216,7 @@ def chat_send(token: str, payload: EvalMessageIn, db: Session = Depends(get_db))
 def voice_page(token: str, request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     case = _case_from_token(token, db)
     if case is None:
-        return render_template("chat_missing.html", base_ctx(request), status_code=404)
-    s = get_settings()
+        return render_template("message.html", base_ctx(request, heading="Chat not found", detail="Ask the brand for a new link.", href="/", link="Home"), status_code=404)
     return render_template(
         "voice.html",
         base_ctx(
@@ -228,7 +225,6 @@ def voice_page(token: str, request: Request, db: Session = Depends(get_db)) -> H
             case=case,
             brand=brand_config(case.brand),
             language_name=LANGUAGE_NAMES.get(case.language, case.language),
-            twilio_configured=bool(s.twilio_account_sid and s.twilio_auth_token and s.twilio_from_number),
         ),
     )
 
@@ -254,7 +250,7 @@ def _create_sandbox_case(
     client = ops_client(db)
     if client is None:
         return None, "No TMS API key is configured, so a sandbox parcel cannot be created right now."
-    reason = reason_code if reason_code in REASONS else "CUSTOMER_NOT_REACHABLE"
+    reason = reason_code if reason_code in REASON_LABELS else "CUSTOMER_NOT_REACHABLE"
     lang = language if language in LANGUAGE_NAMES else "en"
     name = (customer_name or "Test Customer").strip()[:60] or "Test Customer"
     res = client.create_sandbox_ndr(reason, lang, name)
@@ -288,14 +284,14 @@ def play_page(request: Request, db: Session = Depends(get_db)) -> HTMLResponse:
     tms_ready = bool(ops_client(db)) and s.enable_sandbox_tools
     return render_template(
         "play.html",
-        base_ctx(request, reasons=REASONS, languages=LANGUAGE_OPTIONS, tms_ready=tms_ready, error=None, case=None, token=None),
+        base_ctx(request, reasons=REASON_LABELS, languages=LANGUAGE_NAMES, tms_ready=tms_ready),
     )
 
 
 @router.post("/api/play/start")
 def play_start(request: Request, payload: SandboxIn, db: Session = Depends(get_db)) -> JSONResponse:
     ip = request.client.host if request.client else "unknown"
-    if not rate_ok(db, f"play:{ip}", 8, 600):
+    if not rate_ok(db, f"play:{ip}", 25, 600):
         raise HTTPException(status_code=429, detail="Too many test parcels from this address. Please wait a few minutes.")
     case, err = _create_sandbox_case(
         db,

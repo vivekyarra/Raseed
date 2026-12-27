@@ -562,7 +562,7 @@ async def admin_tenant(request: Request):
                 "awb": awb,
                 "brand": brand,
                 "reason_code": reason,
-                "courier_remark": _REMARKS[reason],
+                "courier_remark": str(it.get("remark") or _REMARKS[reason]),
                 "attempt_no": 2,
                 "attempted_at": now,
                 "payment_mode": "COD",

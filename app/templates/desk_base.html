@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="top">
+  <a class="logo" href="/console">raseed <i>रसीद</i></a>
+  <nav>
+    {% for key, href, label in [('desk', '/console', 'Desk'), ('metrics', '/console/metrics', 'Metrics'), ('audits', '/console/audits', 'Audit'), ('break', '/console/break', 'Break it'), ('brands', '/console/brands', 'Brands'), ('evals', '/console/evals', 'Tests'), ('settings', '/console/settings', 'System')] %}
+    <a href="{{ href }}" {% if active == key %}class="on" aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+  <form method="post" action="/logout"><button class="link">Sign out</button></form>
+</header>
+<main>{% block content %}{% endblock %}</main>
+{% endblock %}
+{% block scripts %}<script src="/static/console.js?v={{ version }}"></script>{% block page_scripts %}{% endblock %}{% endblock %}

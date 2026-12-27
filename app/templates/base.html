@@ -4,13 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf }}">
-  <meta name="robots" content="noindex,nofollow">
-  <title>{% block title %}Raseed · rescue desk with receipts{% endblock %}</title>
-  <link rel="stylesheet" href="/static/style.css">
-  {% block head %}{% endblock %}
+  <meta name="description" content="Rescues failed deliveries by chat and proves every change.">
+  <title>{% block title %}Raseed{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23f5b400'/><path d='M9 6h14v20l-3.5-3-3.5 3-3.5-3L9 26z' fill='%2312161c'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400..700&family=Anek+Latin:wght@400..750&family=Anek+Tamil:wght@400..700&family=JetBrains+Mono:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/static/style.css?v={{ version }}">
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body>
 {% block body %}{% endblock %}
+<div class="toasts" aria-live="polite"></div>
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -34,7 +34,7 @@ def _median(values: list[float]) -> float | None:
     vals = [v for v in values if v is not None]
     if not vals:
         return None
-    return round(float(statistics.median(vals)), 1)
+    return max(1, round(statistics.median(vals)))
 
 
 def _case_facts(

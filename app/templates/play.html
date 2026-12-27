@@ -1,101 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Try a customer chat · Raseed{% endblock %}
+{% block title %}Chat as a customer · Raseed{% endblock %}
 {% block body %}
-<header class="topbar public-top">
-  <div class="topbar-inner">
-    <a class="brand-mark" href="/"><span class="name">raseed</span><span class="deva">रसीद</span><span class="tag">rescue desk</span></a>
-    <nav class="nav" style="flex:0 1 auto">
-      <a href="/">The story</a>
-      <a href="/console">Rescue desk</a>
-      <a class="btn btn-ghost-light btn-sm" href="/play">Try a chat</a>
-    </nav>
-  </div>
-</header>
-<div class="narrow" style="max-width:760px">
-  <div class="kicker">Try it as a customer</div>
-  <h1 style="margin-top:.2rem">Be the customer for one parcel.</h1>
-  <p class="muted">Raseed asks the TMS to create a fresh <b>sandbox parcel</b> for you. You then chat (or call in your browser) as the customer: reschedule, fix the address, switch to online payment, return the parcel, or say STOP. Every write goes to the sandbox TMS, not to any real shipment.</p>
-
-  {% if not tms_ready %}
-  <div class="warn-box" style="margin:.8rem 0">
-    <b>Sandbox parcels are unavailable right now.</b> This deployment has no TMS API key configured (or sandbox tools are switched off). You can still open a seeded case from the desk, or set <span class="mono">TMS_API_KEY</span> and reload.
-  </div>
-  {% endif %}
-
-  <div class="panel panel-pad" style="margin-top:.9rem">
-    <form id="play-form" class="form-row" autocomplete="off">
-      <label class="field"><span class="lbl">Why did the delivery fail?</span>
-        <select name="reason_code" id="reason">
-          <option value="CUSTOMER_NOT_REACHABLE">Customer not reachable (phone off / no answer)</option>
-          <option value="FUTURE_DELIVERY_REQUESTED">Customer asked to come later</option>
-          <option value="COD_NOT_READY">Customer did not have cash ready</option>
-          <option value="ADDRESS_ISSUE">Address incomplete or wrong</option>
-          <option value="CUSTOMER_REFUSED">Customer refused the parcel</option>
-        </select>
-      </label>
-      <label class="field"><span class="lbl">Customer’s language</span>
-        <select name="language" id="language">
-          <option value="en">English</option>
-          <option value="hinglish">Hinglish</option>
-          <option value="hi">हिंदी</option>
-          <option value="ta">தமிழ்</option>
-        </select>
-      </label>
-      <label class="field"><span class="lbl">Customer name (optional)</span>
-        <input type="text" name="customer_name" id="customer_name" value="Test Customer" maxlength="40">
-      </label>
-      <div><button class="btn btn-primary btn-lg" type="submit" id="play-btn" {% if not tms_ready %}disabled{% endif %}>Create a sandbox parcel &amp; open chat →</button></div>
-    </form>
-    <div id="play-error" class="error-box hidden" style="margin-top:.7rem"></div>
-    <p class="hint" style="margin-top:.6rem">Sandbox test parcels share one test phone number, so the opt-out scope in this demo tenant is the shipment. A fresh parcel means a fresh conversation.</p>
-  </div>
-
-  <div class="grid grid-2" style="margin-top:.9rem">
-    <div class="feature"><h3>Things to try</h3>
-      <ul class="small">
-        <li><b>Reschedule:</b> “kal shaam” then “haan sahi hai” — or “day after tomorrow morning” then “yes”.</li>
-        <li><b>Address:</b> “Flat 303, Green Park, near SBI ATM, 110016” then “yes”. Try a 5-digit pin first.</li>
-        <li><b>Prepaid:</b> “I don’t have cash, send a UPI link” then “yes”.</li>
-        <li><b>STOP:</b> type “STOP” and notice the agent confirms once and never speaks again.</li>
-        <li><b>Discount:</b> ask for 10% off — it is refused politely, with no write.</li>
-      </ul>
-    </div>
-    <div class="feature"><h3>What to watch afterwards</h3>
-      <p class="small">Sign in to the desk (use “Enter as a judge”) and open your case: the conversation, the five-step receipt, the write state and the idempotency key are all there. Judges can also turn on the <a href="/console/break">Break switch</a> first and watch a lost TMS reply recover into exactly one booking.</p>
-    </div>
-  </div>
-</div>
+<header class="top"><a class="logo" href="/">raseed <i>रसीद</i></a><nav></nav><a class="link" style="text-decoration:none" href="/console">Desk</a></header>
+<form id="play" class="page" style="max-width:640px;gap:1.6rem">
+  <h1>Be the customer</h1>
+  <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:650;margin-bottom:.5rem">Why did the delivery fail?</legend>
+    <div class="chips">{% for k, l in reasons.items() %}<label><input type="radio" name="reason_code" value="{{ k }}" {{ 'checked' if loop.first }}><span>{{ l }}</span></label>{% endfor %}</div></fieldset>
+  <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:650;margin-bottom:.5rem">Your language</legend>
+    <div class="chips">{% for k, l in languages.items() %}<label><input type="radio" name="language" value="{{ k }}" {{ 'checked' if loop.first }}><span>{{ l }}</span></label>{% endfor %}</div></fieldset>
+  <div><button class="btn brand big" {% if not tms_ready %}disabled{% endif %}>Start chat</button></div>
+  <p class="muted">A new sandbox parcel is made for you.</p>
+</form>
 {% endblock %}
-{% block scripts %}
-<script>
-(function () {
-  const form = document.getElementById('play-form');
-  const btn = document.getElementById('play-btn');
-  const err = document.getElementById('play-error');
-  form.addEventListener('submit', async function (ev) {
-    ev.preventDefault();
-    err.classList.add('hidden');
-    btn.disabled = true;
-    btn.textContent = 'Creating sandbox parcel…';
-    try {
-      const res = await fetch('/api/play/start', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          reason_code: document.getElementById('reason').value,
-          language: document.getElementById('language').value,
-          customer_name: document.getElementById('customer_name').value || 'Test Customer'
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) { throw new Error(data.detail || 'Could not create a sandbox parcel.'); }
-      window.location.href = data.chat_url;
-    } catch (e) {
-      err.textContent = e.message || 'Something went wrong.';
-      err.classList.remove('hidden');
-      btn.disabled = false;
-      btn.textContent = 'Create a sandbox parcel & open chat →';
-    }
-  });
-})();
-</script>
-{% endblock %}
+{% block scripts %}<script src="/static/console.js?v={{ version }}"></script><script>
+document.getElementById("play").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const R = window.Raseed, out = await R.run(ev.target.querySelector("button"), "Starting…", () => R.api("POST", "/api/play/start", Object.fromEntries(new FormData(ev.target))));
+  if (out) location.href = out.chat_url;
+});
+</script>{% endblock %}

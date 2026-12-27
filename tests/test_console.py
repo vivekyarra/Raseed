@@ -14,8 +14,7 @@ PAGES = ["/", "/login", "/play", "/health", "/console", "/console?mode=pilot", "
 @pytest.fixture
 def judge(web):
     web.post("/login/demo")
-    token = re.search(r'csrf[^>]*content="([^"]+)"|data-csrf="([^"]+)"|csrf["\']?\s*[:=]\s*["\']([^"\']+)', web.get("/console").text)
-    web.headers["x-csrf-token"] = next(g for g in token.groups() if g)
+    web.headers["x-csrf-token"] = re.search(r'csrf-token" content="([^"]+)', web.get("/console").text).group(1)
     yield web
     web.headers.pop("x-csrf-token", None)
     web.cookies.clear()

@@ -1,162 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Raseed · every rescue comes with a receipt{% endblock %}
 {% block body %}
-<header class="topbar public-top">
-  <div class="topbar-inner">
-    <a class="brand-mark" href="/"><span class="name">raseed</span><span class="deva">रसीद</span><span class="tag">rescue desk</span></a>
-    <nav class="nav" style="flex:0 1 auto">
-      <a href="#story">The story</a>
-      <a href="#receipt">The receipt</a>
-      <a href="#how">How it works</a>
-      <a href="/play">Try a chat</a>
-      <a class="btn btn-ghost-light btn-sm" href="/console">Open the rescue desk</a>
-    </nav>
-  </div>
-</header>
-
-<section class="hero">
-  <div class="hero-inner">
+<section class="hero"><div class="hero-in">
+  <div class="hero-top"><a class="logo" href="/">raseed <i>रसीद</i></a><a class="btn primary" href="/console">Open the desk</a></div>
+  <div class="hero-grid">
     <div>
-      <div class="kicker">NDR rescue desk · built for Dellivery’s COD parcels</div>
-      <h1>Every rescue comes<br>with a receipt.</h1>
-      <p class="lead">On the kick-off call Karan told us how a vendor retried a reschedule and the same parcel reached the courier twice. Ritu told us someone offered 10% off and the brand billed us. Legal said STOP means never again.</p>
-      <p class="lead">Raseed is a rescue desk that can <b>prove every change it made</b>: the customer’s words, what we understood, what we read back and their yes, the one write we sent, and what the TMS says now after an independent read-back.</p>
-      <div class="btn-row">
-        <a class="btn btn-primary btn-lg" href="/console">Open the rescue desk →</a>
-        <a class="btn btn-ghost-light btn-lg" href="/play">Chat with it as a customer</a>
-        <a class="btn btn-ghost-light btn-lg" href="#receipt">Read a receipt</a>
-      </div>
-      <p class="small" style="margin-top:.9rem;color:#a9c9c3">Judges: use the read-only demo login on the sign-in page. Phone numbers stay masked.</p>
+      <h1>Every rescue comes with a receipt.</h1>
+      <p class="lead">Raseed chats with customers whose delivery failed, fixes the problem, and proves what it changed.</p>
+      <div class="row"><a class="btn primary big" href="/play">Chat as a customer</a><a class="btn big" href="/console/break">Break the TMS</a></div>
     </div>
-    <div class="hero-card">
-      <div class="row between" style="align-items:center;margin-bottom:.2rem">
-        <div>
-          <div class="kicker" style="color:var(--accent)">Receipt</div>
-          <div class="strong">{% if example %}{{ example.awb }}{% else %}AWB · sample{% endif %} · {% if example %}{{ example.brand }}{% else %}boAt{% endif %}</div>
-        </div>
-        {% if example and example.broken_step is none and example.latest_outbox and example.latest_outbox.state == 'verified' %}
-        <span class="stamp">verified</span>
-        {% else %}
-        <span class="stamp" style="border-color:var(--warn);color:var(--warn)">live desk</span>
-        {% endif %}
-      </div>
-      {% if example %}
-        {% set receipt = example %}
-        <div class="receipt receipt-compact">
-          {% include "_receipt_steps.html" %}
-        </div>
-        <div class="row between small" style="margin-top:.3rem">
-          <span class="muted">A real receipt from the demo desk · 5 steps</span>
-          <a href="/console/cases/{{ example.case_id }}/receipt">Open in the desk →</a>
-        </div>
-      {% else %}
-        <div class="receipt receipt-compact">
-          <div class="steps">
-            {% for n, t, s in [(1, 'What the customer wrote', '“kal shaam aa jaiye, 7 baje ke baad”'), (2, 'What we understood', 'Re-attempt · tomorrow · evening (5–9 pm) · Hinglish'), (3, 'What we read back, and the yes', 'Read back in full → customer said “haan sahi hai”'), (4, 'The one write we sent', 'POST /reattempt · one decision key · exactly once'), (5, 'What the TMS says now', 'Independent GET: REATTEMPT_SCHEDULED · matches')] %}
-            <section class="rstep rstep-ok">
-              <div class="rnum">{{ n }}</div>
-              <div><div class="rstep-head"><h3>{{ t }}</h3><span class="chip chip-ok st">ok</span></div><p class="rstep-sum">{{ s }}</p></div>
-            </section>
-            {% endfor %}
-          </div>
-        </div>
-        <p class="small muted" style="margin:.4rem 0 0">Seed the demo desk (<span class="mono">python -m scripts.seed_demo</span>) and this card shows a real verified receipt.</p>
-      {% endif %}
-    </div>
+    <div>{% include "_receipt.html" %}</div>
   </div>
+</div></section>
+<section class="facts">
+  <div><h2>Your language</h2><p>English, Hinglish, हिन्दी and தமிழ்.</p></div>
+  <div><h2>One booking</h2><p>Even when the courier system fails halfway.</p></div>
+  <div><h2>STOP means stop</h2><p>One word ends all messages.</p></div>
 </section>
-
-<section class="land-section" id="story">
-  <div class="kicker">Why a receipt desk</div>
-  <h2>Chatbots promise. A delivery desk has to prove it.</h2>
-  <p class="lede">Failed-delivery calls are a money problem: a returned COD parcel costs the brand the courier’s forward and return fee, and the customer. Most agents in the market reply in four languages. The hard part is what happens when a write is retried, a reply is lost, or a customer says STOP.</p>
-  <div class="fears">
-    <div class="fear">
-      <h3>“The courier got the same parcel twice.”</h3>
-      <p>A vendor retried a reschedule. The TMS accepts a re-attempt after RTO, and a repeated idempotency key returns the old 200 even for a different date.</p>
-      <span class="fix">→ One decision, one new key, saved before sending. A 200 is never trusted until an independent GET matches.</span>
-    </div>
-    <div class="fear">
-      <h3>“Someone offered 10% off and the brand billed us.”</h3>
-      <p>An LLM improvising a discount is an invoice waiting to happen. Our agent does not write its own words.</p>
-      <span class="fix">→ Rules read, code decides, fixed templates speak in four languages. The model, when configured, only returns a structured reading from masked text.</span>
-    </div>
-    <div class="fear">
-      <h3>“STOP means never again.”</h3>
-      <p>After opt-out the TMS returns 409 on writes but leaves the NDR open in the feed, so an agent that trusts the queue keeps messaging.</p>
-      <span class="fix">→ STOP is stored locally first, cancels anything in flight, confirms exactly once, and silences every channel for good.</span>
-    </div>
-    <div class="fear">
-      <h3>“Explain this wrong reschedule to the ops head.”</h3>
-      <p>When a booking is wrong, the argument is about which step failed. Logs don’t settle it.</p>
-      <span class="fix">→ The receipt shows the exact step that broke and a “Correct this booking” button that re-sends with a new decision and proves it again.</span>
-    </div>
-  </div>
-</section>
-
-{% if example %}
-<section class="land-section" id="receipt">
-  <div class="kicker">The receipt</div>
-  <h2>Five steps on one screen. One of them broke? You can see it.</h2>
-  <p class="lede">This is a live receipt from the demo desk, not a mock-up. Every rescue produces one; the console shows the same five steps next to the conversation.</p>
-  <div class="receipt" style="margin-top:1rem">
-    <div class="receipt-head">
-      <div>
-        <div class="title">Rescue receipt · {{ example.awb }}</div>
-        <div class="sub">{{ example.brand }} · {{ example.header.reason_code or 'NDR' }} · {{ example.language }} · generated {{ example.generated_at }}</div>
-      </div>
-      {% if example.latest_outbox %}
-      <div class="row">
-        <span class="chip chip-{{ 'ok' if example.latest_outbox.state == 'verified' else ('broken' if example.latest_outbox.state == 'failed' else 'pending') }}">write: {{ example.latest_outbox.state }}</span>
-        <span class="chip chip-neutral">{{ example.outbox_count }} decision{{ '' if example.outbox_count == 1 else 's' }}</span>
-      </div>
-      {% endif %}
-    </div>
-    {% set receipt = example %}
-    {% include "_receipt_steps.html" %}
-    <div class="receipt-foot">Signed by the TMS read-back, not by the agent. <a href="/console/cases/{{ example.case_id }}/receipt">Open the full receipt with corrections →</a></div>
-  </div>
-</section>
-{% else %}
-<section class="land-section" id="receipt">
-  <div class="kicker">The receipt</div>
-  <h2>Five steps on one screen. One of them broke? You can see it.</h2>
-  <div class="feature-grid">
-    <div class="feature"><div class="n">STEP 1</div><h3>What the customer wrote</h3><p>Their words in their language, kept intact.</p></div>
-    <div class="feature"><div class="n">STEP 2</div><h3>What we understood</h3><p>Intent, date, slot, address fields — read by rules first.</p></div>
-    <div class="feature"><div class="n">STEP 3</div><h3>Read-back and the yes</h3><p>One confirmation. The customer’s yes and the pending write commit together.</p></div>
-    <div class="feature"><div class="n">STEP 4</div><h3>The one write</h3><p>A single request with a fresh key per decision. Never a blind retry.</p></div>
-    <div class="feature"><div class="n">STEP 5</div><h3>What the TMS says now</h3><p>An independent GET. “Booked” is only said when this matches.</p></div>
-  </div>
-</section>
-{% endif %}
-
-<section class="land-section" id="how">
-  <div class="kicker">How it works</div>
-  <h2>Small on purpose. One app, one database, no always-on worker.</h2>
-  <p class="lede">The write, retry and read-back finish inside the customer’s own request. Anything unfinished is saved in the database; the next request or a scheduled tick picks it up. Designed to run on one free web host and one free Postgres.</p>
-  <div class="flow">
-    <div class="step"><b>01 · INTAKE</b>Poll the TMS NDR feed (including the last page) or accept a webhook. One case per new shipment.</div>
-    <div class="step"><b>02 · CONVERSATION</b>Rules read clear messages; an optional masked model reads the rest; code decides; templates speak in en, Hinglish, hi, ta.</div>
-    <div class="step"><b>03 · DECISION OUTBOX</b>The yes and the pending write are saved in one commit. Key = tenant + AWB + conversation + decision number.</div>
-    <div class="step"><b>04 · WRITE &amp; READ-BACK</b>One paced write. Lost reply? Read first, then retry the same key. Only a matching read-back counts.</div>
-    <div class="step"><b>05 · RECEIPT</b>Five steps, a broken-step diagnosis and a correction button. Then the auditor compares our records with TMS timelines.</div>
-  </div>
-  <div class="grid grid-3" style="margin-top:1rem">
-    <div class="feature"><h3>Honest rescue number</h3><p>Agreed, booked and delivered are kept apart. Address-only fixes are “fixed, not booked”, never counted as rescued. Delivered says “not measurable in sandbox”.</p></div>
-    <div class="feature"><h3>Break it yourself</h3><p>Drop the TMS reply mid-write from the console and watch the agent read the shipment back, recover, and still make exactly one booking.</p></div>
-    <div class="feature"><h3>Week-1 pilot view</h3><p>Treatment vs holdout, the 31% → 24% RTO target, and rupees saved after LLM and ops costs — with every assumption on the page.</p></div>
-  </div>
-</section>
-
-<footer class="public-footer">
-  <div class="inner">
-    <div><b style="color:#f3eee2">raseed</b> · रसीद means receipt. A rescue desk that can prove every change it made.</div>
-    <div class="row">
-      <a href="/console">Rescue desk</a>
-      <a href="/play">Try a chat</a>
-      <a href="/health">Health</a>
-    </div>
-  </div>
-</footer>
 {% endblock %}

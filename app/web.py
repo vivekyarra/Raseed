@@ -20,7 +20,7 @@ from . import __version__
 from .config import get_settings
 from .db import SessionLocal
 from .models import RateLimit
-from .security import get_logger, utcnow
+from .security import get_logger, utcnow, parse_iso
 
 log = get_logger()
 BASE_DIR = Path(__file__).resolve().parent
@@ -53,15 +53,13 @@ def to_ist(dt: datetime | None) -> datetime | None:
     return dt.astimezone(IST)
 
 
-def fmt_dt(dt: datetime | str | None, *, seconds: bool = False) -> str:
-    if isinstance(dt, str):
-        from .security import parse_iso
-
-        dt = parse_iso(dt)
-    local = to_ist(dt)
+def fmt_dt(dt: datetime | str | None) -> str:
+    """6:12 pm today, 27 Dec, 6:12 pm on other days. India time."""
+    local = to_ist(parse_iso(dt) if isinstance(dt, str) else dt)
     if local is None:
         return "—"
-    return local.strftime("%d %b, %I:%M:%S %p" if seconds else "%d %b, %I:%M %p").lstrip("0")
+    clock = f"{local.hour % 12 or 12}:{local:%M} {'am' if local.hour < 12 else 'pm'}"
+    return clock if local.date() == datetime.now(IST).date() else f"{local.day} {local:%b}, {clock}"
 
 
 def ago(dt: datetime | str | None) -> str:
@@ -77,26 +75,26 @@ def ago(dt: datetime | str | None) -> str:
     base = dt.replace(tzinfo=None) if dt.tzinfo else dt
     delta = (now - base).total_seconds()
     if delta < 0:
-        return "just now"
+        return "now"
     if delta < 60:
-        return f"{int(delta)}s ago"
+        return f"{int(delta)}s"
     if delta < 3600:
-        return f"{int(delta // 60)}m ago"
+        return f"{int(delta // 60)}m"
     if delta < 86400:
-        return f"{int(delta // 3600)}h ago"
-    return f"{int(delta // 86400)}d ago"
+        return f"{int(delta // 3600)}h"
+    return f"{int(delta // 86400)}d"
 
 
 def pct(value: float | None) -> str:
     if value is None:
         return "—"
-    return f"{value * 100:.1f}%"
+    return f"{value * 100:.0f}%"
 
 
 def inr(value: float | None) -> str:
     if value is None:
         return "—"
-    return f"₹{value:,.2f}"
+    return f"₹{value:,.0f}" if value >= 100 or value == 0 else f"₹{value:,.2f}"
 
 
 def nice_date(value: str | None) -> str:

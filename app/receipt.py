@@ -1,6 +1,7 @@
 """The receipt: five steps that make every rescue provable, and show which broke."""
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 from sqlalchemy import select
@@ -9,7 +10,7 @@ from sqlalchemy.orm import Session
 from .db import append_event, jdump, jload
 from .messaging import is_opted_out
 from .models import AuditFinding, Case, Message, Outbox, Receipt
-from .policy import ist_today, max_date as policy_max_date
+from .policy import SLOT_WINDOWS, format_date_en, ist_today, max_date as policy_max_date
 from .security import (
     PHONE_LOOSE_RE,
     PHONE_RE,
@@ -21,11 +22,11 @@ from .security import (
 
 STEP_KEYS = ["wrote", "understood", "confirm", "write", "readback"]
 STEP_TITLES = {
-    "wrote": "1 · What the customer wrote",
-    "understood": "2 · What we understood",
-    "confirm": "3 · What we read back, and their yes",
-    "write": "4 · The one write we sent to TMS",
-    "readback": "5 · What the TMS says now",
+    "wrote": "Customer said",
+    "understood": "We understood",
+    "confirm": "Customer agreed",
+    "write": "We changed",
+    "readback": "TMS now says",
 }
 
 
@@ -84,6 +85,50 @@ def _timeline_tail(ship: dict[str, Any], base_len: int = 0, limit: int = 8) -> l
     timeline = ship.get("timeline") or []
     tail = timeline[base_len:] if base_len and len(timeline) >= base_len else timeline[-limit:]
     return tail[-limit:]
+
+
+def _plain(action: str, p: dict[str, Any]) -> str:
+    """A decision in a few plain words."""
+    if action == "reattempt":
+        return f"Deliver {format_date_en(date.fromisoformat(p['date']))}, {SLOT_WINDOWS[p['slot']]}" if p.get("date") and p.get("slot") else "Deliver again"
+    if action == "address":
+        return "New address: " + ", ".join(str(p[k]) for k in ("line1", "landmark", "city", "pincode") if p.get(k))
+    return {"prepaid": "Pay online", "rto": "Return to the brand", "opt_out": "Stop all messages"}.get(action, action)
+
+
+def _step_lines(inbound: list[Message], latest: Outbox | None, proposal: dict[str, Any], ship: dict[str, Any]) -> dict[str, list[dict[str, str]]]:
+    """What the receipt shows for each step. Short on purpose: the full record is in the database."""
+    def line(text: str, kind: str = "plain") -> dict[str, str]:
+        return {"text": mask_phones_only(text), "kind": kind}
+
+    out: dict[str, list[dict[str, str]]] = {"wrote": [line(m.text, "quote") for m in inbound[-3:]] or [line("No reply yet")]}
+    if latest:
+        said = jload(latest.understood_json, {}) or {}
+        reader = {"llm": "Read by Gemini", "correction": "Corrected by the desk"}.get(str(said.get("source")), "Read by our rules")
+        out["understood"] = [line(_plain(latest.action, jload(latest.payload_json, {}) or {})), line(reader, "key")]
+        out["confirm"] = [line(latest.customer_yes_text or "—", "quote")] if latest.source != "correction" else [line("Changed by the desk")]
+        tries = f"{latest.attempts} {'try' if latest.attempts == 1 else 'tries'}"
+        state = {"verified": "1 change sent", "failed": "The TMS refused it", "unknown": "Sent. No clear answer yet"}.get(latest.state, "Saved, not finished")
+        out["write"] = [line(f"{state} · {tries}"), line("Key " + latest.idempotency_key.split(":", 2)[-1], "key")]
+        if latest.state == "failed" and latest.last_error:
+            out["write"].append(line(latest.last_error))
+    else:
+        out["understood"] = [line(_plain(proposal["action"], proposal))] if proposal.get("action") else [line("Nothing yet")]
+        out["confirm"] = [line("Waiting for a yes")]
+        out["write"] = [line("Nothing sent")]
+    status = {"NDR": "Delivery failed", "REATTEMPT_SCHEDULED": "Delivery booked", "RTO_CONFIRMED": "Going back to the brand"}.get(str(ship.get("status")), str(ship.get("status") or "Not checked"))
+    now = [line("Customer opted out" if ship.get("opted_out") else status)]
+    nxt = ship.get("next_attempt")
+    if isinstance(nxt, dict) and ship.get("status") == "REATTEMPT_SCHEDULED":
+        now = [line(f"Booked for {format_date_en(date.fromisoformat(nxt['date']))}, {SLOT_WINDOWS.get(nxt['slot'], nxt['slot'])}")]
+    if latest and latest.state == "verified" and latest.action in {"address", "prepaid"} and ship.get("status") == "NDR":
+        now = [line("Changed. No delivery day yet")]
+    if latest and latest.action == "address" and isinstance(ship.get("address"), dict):
+        now.append(line(", ".join(str(ship["address"][k]) for k in ("line1", "landmark", "city", "pincode") if ship["address"].get(k))))
+    if str(ship.get("payment_mode") or "").startswith("PREPAID"):
+        now.append(line("Payment link sent"))
+    out["readback"] = now
+    return out
 
 
 def build_receipt(db: Session, case: Case) -> dict[str, Any]:
@@ -317,26 +362,30 @@ def build_receipt(db: Session, case: Case) -> dict[str, Any]:
         },
     ]
 
+    lines = _step_lines(inbound, latest, proposal, live_ship)
+    for step in steps:
+        step["lines"] = lines[step["key"]]
+
     # --- What broke and how to fix it --------------------------------------
     broken_step: str | None = None
     broken_reason: str | None = None
     hint: str | None = None
     if latest and latest.state == "verified" and readback_status == "broken":
         broken_step, broken_reason = "readback", readback_summary
-        hint = "The booking in the TMS drifted from what we verified. Re-send the correct booking below with a new decision key."
+        hint = "The TMS changed after we booked. Send the correct booking again."
     elif latest and latest.state == "failed":
         broken_step, broken_reason = "write", write_summary
         code = (latest.last_error or "").split(":", 1)[0].upper()
         if code == "OPTED_OUT":
-            hint = "The TMS says this customer opted out. All merged writes are blocked (409 OPTED_OUT); no further messages are allowed."
+            hint = "The customer said STOP. Nothing more can be sent."
         else:
-            hint = "The TMS rejected the write. Fix the details and send a fresh decision; the rejected attempt will never be retried."
+            hint = "The TMS refused this change. Correct it and send again."
     elif latest and latest.state in {"unknown", "sent", "pending"}:
         broken_step, broken_reason = "write", write_summary
-        hint = "The write result was lost. Recovery reads the TMS first and only then retries with the same idempotency key."
+        hint = "No clear answer from the TMS yet. We check it again before sending anything."
     elif latest and confirm_status == "broken":
         broken_step, broken_reason = "confirm", confirm_summary
-        hint = "The receipt is missing evidence from earlier steps. Review the conversation and re-send a verified decision if needed."
+        hint = "Part of this receipt is missing. Read the chat before you act."
     elif latest and latest.state == "verified" and confirm_status == "ok" and readback_status == "ok":
         broken_step = None
 
@@ -372,6 +421,7 @@ def build_receipt(db: Session, case: Case) -> dict[str, Any]:
             "tms_status": case.tms_status,
         },
         "steps": steps,
+        "needs_slot": bool(latest and latest.state == "verified" and latest.action in {"address", "prepaid"}),
         "broken_step": broken_step,
         "broken_reason": broken_reason,
         "hint": hint,

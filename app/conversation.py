@@ -281,18 +281,11 @@ def start_conversation(
         language=lang,
     )
     if not holdout and send_initial:
-        today = policy.ist_today()
+        if case.reason_code == "ADDRESS_ISSUE" and "landmark" in (case.courier_remark or "").lower():
+            case.draft_json = jdump({"asking": "landmark"})  # so a bare "SBI ATM" is understood
         text = replies.initial_message(
-            brand_lang(case, lang),
-            name=case.customer_name,
-            brand=brand_name,
-            brand_cfg=cfg,
-            awb=awb,
-            reason_code=case.reason_code,
-            remark=case.courier_remark,
-            cod_amount=case.cod_amount,
-            max_date=policy.max_date(today),
-            max_offset_days=policy.max_offset(today),
+            brand_lang(case, lang), name=case.customer_name, brand=brand_name, tone=cfg.tone, awb=awb,
+            reason_code=case.reason_code, remark=case.courier_remark, cod_amount=case.cod_amount,
         )
         _send(db, case, text, lang, "initial", channel=channel, schedule=True)
     _safe_refresh(db, case)
@@ -382,7 +375,7 @@ def _handle_inbound_locked(db: Session, case: Case, text: str, *, channel: str =
     lang = _turn_language(case, raw, reading)
     _maybe_update_case_language(case, raw, reading)
     if was_closed and reading.intent in {"yes", "no", "thanks", "greeting"}:
-        done = replies.rto_done(lang) if was_closed[0] == "rto" else replies.generic_closing(lang)
+        done = replies.say("rto_done", lang) if was_closed[0] == "rto" else replies.say("all_set", lang)
         _send(db, case, done, lang, "already_done", channel=channel, schedule=False)
     else:
         _dispatch(db, case, raw, reading, lang=lang, today=today, channel=channel, depth=0)
@@ -424,11 +417,11 @@ def _dispatch(
         if nlu.is_no(text) or (action == "rto" and intent == "no_return" and not reading.slot):
             if action == "rto":
                 case.proposal_json = ""
-                _send(db, case, replies.no_return_ack(lang), lang, "no_return", channel=channel)
+                _send(db, case, replies.say("no_return", lang), lang, "no_return", channel=channel)
                 return
             return _handle_no(db, case, prop, lang, today, channel)
         if nlu.asks_how_to_confirm(text):
-            _send(db, case, replies.how_to_confirm(lang, readback=prop.get("readback")), lang, "how_to_confirm", channel=channel)
+            _send(db, case, replies.say("how_yes", lang), lang, "how_to_confirm", channel=channel)
             return
 
     # 2. A bare answer to the address question we just asked ("SBI ATM", "House 14", "none").
@@ -471,17 +464,17 @@ def _dispatch(
     if intent == "abuse":
         return _do_polite_close(db, case, lang, channel)
     if intent in {"off_topic", "injection"}:
-        _send(db, case, replies.offtopic_steer(lang), lang, "offtopic", channel=channel)
+        _send(db, case, replies.say("off_topic", lang), lang, "offtopic", channel=channel)
         return
     if intent == "no_promise":
-        _send(db, case, replies.discount_refuse(lang, had_proposal=bool(prop)), lang, "no_promise", channel=channel)
+        _send(db, case, replies.say("no_money", lang), lang, "no_promise", channel=channel)
         return
     if intent == "no_return":
         if action == "rto":
             case.proposal_json = ""
         if rto_already_confirmed(db, case):
             return _block_after_rto(db, case, lang, channel)
-        _send(db, case, replies.no_return_ack(lang), lang, "no_return", channel=channel)
+        _send(db, case, replies.say("no_return", lang), lang, "no_return", channel=channel)
         return
     if intent == "reattempt":
         adds_slot = action == "address" or (action == "prepaid" and _AFFIRM_RE.search(text))
@@ -498,18 +491,18 @@ def _dispatch(
     if intent == "rto":
         return _handle_rto(db, case, reading.source, lang, channel)
     if intent == "thanks" and not prop:
-        _send(db, case, replies.you_are_welcome(lang), lang, "thanks", channel=channel)
+        _send(db, case, replies.say("welcome", lang), lang, "thanks", channel=channel)
         return
     if intent == "yes" and not prop and not draft:
         if case.reason_code == "ADDRESS_ISSUE":
             case.draft_json = jdump({"asking": "house"})
-            _send(db, case, replies.ask_address(lang), lang, "address_draft", channel=channel)
+            _send(db, case, replies.say("ask_address", lang), lang, "address_draft", channel=channel)
             return
         if case.reason_code != "COD_NOT_READY":
             _send(db, case, replies.ask_day(lang, max_date=policy.max_date(today)), lang, "ask_day", channel=channel)
             return
     if intent == "no" and not prop and not draft:
-        _send(db, case, replies.not_confirmed(lang), lang, "not_confirmed", channel=channel)
+        _send(db, case, replies.say("not_yet", lang), lang, "not_confirmed", channel=channel)
         return
     return _handle_unknown(db, case, text, lang, today, channel)
 
@@ -539,7 +532,7 @@ def _block_after_rto(db: Session, case: Case, lang: str, channel: str) -> None:
     case.escalation_reason = "reattempt_after_rto"
     case.proposal_json = case.draft_json = ""
     append_event(db, case.id, "reattempt_blocked_rto", "Re-attempt refused locally: this shipment is already RTO_CONFIRMED", awb=case.awb, tenant_id=case.tenant_id)
-    _send(db, case, replies.rto_blocked(lang), lang, "action_blocked", channel=channel, schedule=False)
+    _send(db, case, replies.say("after_rto", lang), lang, "action_blocked", channel=channel, schedule=False)
 
 
 def _slot_choice(reading: nlu.Reading, today) -> dict[str, Any]:
@@ -588,7 +581,7 @@ def _read_back(db: Session, case: Case, prop: dict[str, Any], lang: str, channel
 
 
 def _do_handoff(db: Session, case: Case, lang: str, reason: str | None, channel: str) -> None:
-    text = replies.handoff_message(brand_lang(case, lang), reason=reason)
+    text = replies.say("to_desk", brand_lang(case, lang))
     _send(db, case, text, lang, "handoff", channel=channel, schedule=False)
     case.needs_human = True
     case.state = "needs_human"
@@ -609,7 +602,7 @@ def _do_handoff(db: Session, case: Case, lang: str, reason: str | None, channel:
 
 
 def _do_polite_close(db: Session, case: Case, lang: str, channel: str) -> None:
-    text = replies.polite_close(brand_lang(case, lang))
+    text = replies.say("sorry_close", brand_lang(case, lang))
     _send(db, case, text, lang, "polite_close", channel=channel, schedule=False)
     now = utcnow()
     case.state = "closed"
@@ -643,7 +636,7 @@ def _handle_no(db: Session, case: Case, prop: dict[str, Any], lang: str, today, 
         tenant_id=case.tenant_id,
         action=prop.get("action"),
     )
-    _send(db, case, replies.not_confirmed(brand_lang(case, prop_lang)), prop_lang, "not_confirmed", channel=channel)
+    _send(db, case, replies.say("not_yet", brand_lang(case, prop_lang)), prop_lang, "not_confirmed", channel=channel)
 
 
 def _handle_unknown(db: Session, case: Case, text: str, lang: str, today, channel: str) -> None:
@@ -660,16 +653,16 @@ def _handle_unknown(db: Session, case: Case, text: str, lang: str, today, channe
         plang = brand_lang(case, prop.get("language") or lang)
         _send(db, case, str(prop["readback"]), plang, "readback_repeat", channel=channel)
     elif draft.get("kind") == "reattempt":
-        ask = replies.ask_slot(lang) if draft.get("day_offset") is not None else replies.ask_day(lang, max_date=maxd)
+        ask = replies.say("ask_slot", lang) if draft.get("day_offset") is not None else replies.ask_day(lang, max_date=maxd)
         _send(db, case, ask, lang, "ask_slot", channel=channel)
     elif draft.get("asking"):
-        _send(db, case, replies.ask_field(lang, str(draft["asking"])), lang, "address_draft", channel=channel)
+        _send(db, case, replies.say("ask_" + str(draft["asking"]), lang), lang, "address_draft", channel=channel)
     else:
         last = latest_verified_outbox(db, case.id)
         if last and last.action in {"address", "prepaid"} and case.state == "open":
             _send(db, case, replies.ask_day(lang, max_date=maxd), lang, "ask_day", channel=channel)
         else:
-            _send(db, case, replies.unknown_ask(lang, max_date=maxd), lang, "unknown", channel=channel)
+            _send(db, case, replies.say("unclear", lang), lang, "unknown", channel=channel)
 
 
 # ---------------------------------------------------------------------------
@@ -689,7 +682,7 @@ def _handle_reattempt(
 ) -> None:
     cfg = brand_config(case.brand)
     if "reattempt" not in cfg.allowed_actions:
-        _send(db, case, replies.action_not_allowed(lang, action="reattempt", brand=cfg.name), lang, "action_not_allowed", channel=channel)
+        _send(db, case, replies.say("not_allowed", lang, brand=cfg.name), lang, "action_not_allowed", channel=channel)
         return
     if rto_already_confirmed(db, case):
         return _block_after_rto(db, case, lang, channel)
@@ -740,7 +733,7 @@ def _handle_reattempt(
         d = policy.add_days(today, reading.day_offset)
         _send(db, case, replies.adjusted_day_question(lang, d=d, adjusted=reading.day_adjusted), lang, "ask_slot", channel=channel)
     else:
-        _send(db, case, replies.ask_day(lang, max_date=policy.max_date(today), exclude_today=reading.day_negated), lang, "ask_day", channel=channel)
+        _send(db, case, replies.ask_day(lang, max_date=policy.max_date(today)), lang, "ask_day", channel=channel)
 
 
 # ---------------------------------------------------------------------------
@@ -760,7 +753,7 @@ def _handle_address(
 ) -> None:
     cfg = brand_config(case.brand)
     if "address_update" not in cfg.allowed_actions:
-        _send(db, case, replies.action_not_allowed(lang, action="address", brand=cfg.name), lang, "action_not_allowed", channel=channel)
+        _send(db, case, replies.say("not_allowed", lang, brand=cfg.name), lang, "action_not_allowed", channel=channel)
         return
     if rto_already_confirmed(db, case):
         return _block_after_rto(db, case, lang, channel)
@@ -796,7 +789,7 @@ def _handle_address(
         pin = parsed.rejected_pincode
         keep("pincode")
         note("pincode_rejected", f"Rejected a {len(pin)}-digit pincode; nothing written; waiting for 6 digits", digits=len(pin))
-        msg = replies.pin_too_short(lang, pin) if len(pin) == 5 else replies.pin_bad(lang, pin)
+        msg = replies.say("pin_length", lang, pin=pin, n=len(pin))
         _send(db, case, msg, lang, "pincode_rejected", channel=channel)
         return
 
@@ -805,9 +798,9 @@ def _handle_address(
         keep(missing)
         note("address_draft", "Address incomplete; asking for one thing at a time", missing=missing)
         if not parsed.has_any and not draft:
-            msg = replies.ask_address(lang)
+            msg = replies.say("ask_address", lang)
         else:
-            msg = replies.ask_field(lang, missing, value=merged.get("landmark") if missing == "house" else None)
+            msg = replies.say("ask_" + missing, lang)
         _send(db, case, msg, lang, "address_draft", channel=channel)
         return
 
@@ -817,13 +810,13 @@ def _handle_address(
     if serviceable is None:
         keep("pincode")
         note("pincode_check_failed", "Could not check the pincode with the TMS; kept the draft and wrote nothing")
-        _send(db, case, replies.pincode_retry(lang), lang, "pincode_check_failed", channel=channel)
+        _send(db, case, replies.say("pin_later", lang), lang, "pincode_check_failed", channel=channel)
         return
     if serviceable is False:
         merged.pop("pincode", None)
         keep("pincode")
         note("pincode_unserviceable", "Pincode is not serviceable; nothing written")
-        _send(db, case, replies.pin_unserviceable(lang, pin), lang, "pincode_unserviceable", channel=channel)
+        _send(db, case, replies.say("pin_far", lang, pin=pin), lang, "pincode_unserviceable", channel=channel)
         return
 
     same_pin = pin == str(existing.get("pincode") or "")
@@ -848,14 +841,14 @@ def _handle_address(
 def _handle_prepaid(db: Session, case: Case, reading: nlu.Reading, lang: str, today, channel: str) -> None:
     cfg = brand_config(case.brand)
     if "prepaid" not in cfg.allowed_actions:
-        _send(db, case, replies.action_not_allowed(lang, action="prepaid", brand=cfg.name), lang, "action_not_allowed", channel=channel)
+        _send(db, case, replies.say("not_allowed", lang, brand=cfg.name), lang, "action_not_allowed", channel=channel)
         return
     if rto_already_confirmed(db, case):
         return _block_after_rto(db, case, lang, channel)
     if str(case.payment_mode or "").upper().startswith("PREPAID"):
         link = (jload(case.tms_snapshot_json, {}).get("last_known") or {}).get("payment_link")
         if link:  # only ever repeat the link the TMS gave us
-            _send(db, case, replies.prepaid_link(lang, payment_link=str(link)), lang, "payment_link", channel=channel)
+            _send(db, case, replies.say("link", lang, link=link), lang, "payment_link", channel=channel)
             return
         return _do_handoff(db, case, lang, "payment_link_missing", channel)
     prop: dict[str, Any] = {"action": "prepaid", "source": reading.source, "cod_amount": int(case.cod_amount or 0)}
@@ -867,10 +860,10 @@ def _handle_prepaid(db: Session, case: Case, reading: nlu.Reading, lang: str, to
 def _handle_rto(db: Session, case: Case, source: str, lang: str, channel: str) -> None:
     cfg = brand_config(case.brand)
     if "rto" not in cfg.allowed_actions:
-        _send(db, case, replies.action_not_allowed(lang, action="rto", brand=cfg.name), lang, "action_not_allowed", channel=channel)
+        _send(db, case, replies.say("not_allowed", lang, brand=cfg.name), lang, "action_not_allowed", channel=channel)
         return
     if rto_already_confirmed(db, case):
-        _send(db, case, replies.rto_done(lang), lang, "rto_done", channel=channel, schedule=False)
+        _send(db, case, replies.say("rto_done", lang), lang, "rto_done", channel=channel, schedule=False)
         return
     _read_back(db, case, {"action": "rto", "source": source}, lang, channel)
 
@@ -936,7 +929,7 @@ def _handle_yes(
         return
     if not _proposal_allowed(case, prop):
         case.proposal_json = ""
-        _send(db, case, replies.action_not_allowed(prop_lang, action=action, brand=brand_config(case.brand).name), prop_lang, "action_not_allowed", channel=channel)
+        _send(db, case, replies.say("not_allowed", prop_lang, brand=brand_config(case.brand).name), prop_lang, "action_not_allowed", channel=channel)
         return
     if action != "rto" and rto_already_confirmed(db, case):
         return _block_after_rto(db, case, prop_lang, channel)
@@ -960,7 +953,7 @@ def _handle_yes(
         if is_opted_out(db, case):
             case.proposal_json = ""
             return
-        _send(db, case, replies.confirming_wait(prop_lang), prop_lang, "confirming", channel=channel)
+        _send(db, case, replies.say("wait", prop_lang), prop_lang, "confirming", channel=channel)
         return
 
     row = _write_decision(db, case, prop, text, prop_lang)
@@ -1077,7 +1070,7 @@ def _handle_stop(db: Session, case: Case, text: str, lang: str, today, *, channe
     record_opt_out(db, case, source="customer_stop")
     db.flush()
 
-    notice = replies.optout_done(notice_lang)
+    notice = replies.say("stopped", notice_lang)
     outbox = new_outbox(
         db,
         case,

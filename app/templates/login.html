@@ -1,31 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Sign in · Raseed rescue desk{% endblock %}
+{% block title %}Sign in · Raseed{% endblock %}
 {% block body %}
-<header class="topbar">
-  <div class="topbar-inner">
-    <a class="brand-mark" href="/"><span class="name">raseed</span><span class="deva">रसीद</span><span class="tag">rescue desk</span></a>
-    <div class="spacer"></div>
-    <div class="userbox"><a href="/" style="color:#d8d2c5">← Back to the story</a></div>
-  </div>
-</header>
-<div class="login-wrap">
-  <div class="login-card">
-    <div class="kicker">Delivery desk</div>
-    <h1>Sign in to the rescue desk</h1>
-    <p class="small muted">One queue for the team. Customers are never exposed to this screen.</p>
-    {% if error %}<div class="error-box" style="margin-bottom:.7rem">{{ error }}</div>{% endif %}
-    <form method="post" action="/login" autocomplete="off">
+<header class="top"><a class="logo" href="/">raseed <i>रसीद</i></a></header>
+<div class="center"><div class="card" style="width:min(380px,100%);padding:1.6rem;display:grid;gap:1rem">
+  <h1>Open the desk</h1>
+  <form method="post" action="/login/demo"><input type="hidden" name="next" value="{{ next }}"><button class="btn brand big" style="width:100%">Enter as a judge</button></form>
+  <p class="muted small">No password. Sandbox parcels only.</p>
+  <details {% if error %}open{% endif %}><summary class="muted">Staff sign in</summary>
+    <form method="post" action="/login" style="display:grid;gap:.8rem;margin-top:.8rem">
       <input type="hidden" name="next" value="{{ next }}">
-      <label class="field"><span class="lbl">Username</span><input type="text" name="username" required autofocus></label>
-      <label class="field"><span class="lbl">Password</span><input type="password" name="password" required></label>
-      <button class="btn btn-primary" type="submit" style="width:100%">Sign in</button>
-    </form>
-    <div class="login-divider">or</div>
-    <form method="post" action="/login/demo">
-      <button class="btn" type="submit" style="width:100%">Enter as a judge</button>
-    </form>
-    <p class="tiny muted" style="margin-top:.7rem">No password needed. You can take over chats, correct bookings and break the TMS on purpose. It all runs on sandbox parcels.</p>
-    <p class="tiny" style="margin-top:.6rem"><a href="/play">Try a customer chat without signing in →</a></p>
-  </div>
-</div>
+      {% if error %}<p class="alert" style="margin:0">{{ error }}</p>{% endif %}
+      <label class="field">Username<input name="username" autocomplete="username" required></label>
+      <label class="field">Password<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn primary">Sign in</button>
+    </form></details>
+</div></div>
 {% endblock %}

@@ -1,118 +1,47 @@
-{% extends "console_base.html" %}
+{% extends "desk_base.html" %}
 {% block title %}Metrics · Raseed{% endblock %}
 {% block content %}
-{% set c = m.counts %}
-{% set r = m.rates %}
-<div class="page-head">
-  <div>
-    <div class="kicker">Metrics</div>
-    <h1>Honest rescue numbers</h1>
-    <div class="sub">Computed from the database in one place (<span class="mono">app/metrics.py</span>) so every number can be reproduced. Excludes: {{ m.excludes }}.</div>
+{% set c = m.counts %}{% set top = c.contacted or 1 %}
+<div class="page">
+  <h1>Metrics</h1>
+  <div class="cards">
+    <div class="card"><div class="muted">Rescued</div><div class="big-num">{{ c.rescued }}</div><div class="muted">{{ m.rates.rescue_rate_contacted|pct }} of customers we contacted</div></div>
+    <div class="card"><div class="muted">Cost per rescue</div><div class="big-num">{{ m.cost.cost_per_rescue_inr|inr }}</div><div class="muted">Limit ₹10</div></div>
+    <div class="card"><div class="muted">Time to resolve</div><div class="big-num">{{ m.median_resolution_min if m.median_resolution_min is not none else '—' }} min</div><div class="muted">Median. Target 120 min</div></div>
   </div>
-  <div class="btn-row no-print">
-    <a class="btn" href="/console?mode=ops">Ops queue</a>
-    <a class="btn" href="/console/pilot">Week-1 pilot</a>
-  </div>
-</div>
-
-<div class="stats" style="margin-bottom:.8rem">
-  <div class="stat"><div class="k">Opened</div><div class="v">{{ c.opened }}</div><div class="h">{{ c.contacted }} contacted · {{ c.replied }} replied</div></div>
-  <div class="stat"><div class="k">Agreed</div><div class="v">{{ c.agreed }}</div><div class="h">customer confirmed a read-back</div></div>
-  <div class="stat accent"><div class="k">Booked = rescued</div><div class="v">{{ c.rescued }}</div><div class="h">verified re-attempt only · {{ r.rescue_rate_contacted|pct }} of contacted</div></div>
-  <div class="stat"><div class="k">Fixed, not booked</div><div class="v">{{ c.fixed_not_booked }}</div><div class="h">address {{ c.address_fixed }} · prepaid {{ c.prepaid_fixed }} — not counted as rescued</div></div>
-  <div class="stat"><div class="k">RTO confirmed</div><div class="v">{{ c.rto_confirmed }}</div><div class="h">customer chose return</div></div>
-  <div class="stat"><div class="k">Delivered</div><div class="v">—</div><div class="h">{{ m.delivered_note }}</div></div>
-</div>
-
-<div class="grid grid-2">
-  <div class="panel">
-    <div class="panel-head"><h2>Funnel, kept honest</h2><span class="small muted">never collapse agreed into booked</span></div>
-    <div class="panel-pad">
-      <div class="funnel">
-        <div class="funnel-row"><span>Opened</span><div class="funnel-bar"><span style="width:100%"></span></div><span class="num">{{ c.opened }}</span></div>
-        <div class="funnel-row"><span>Contacted</span><div class="funnel-bar"><span style="width:{{ (100 * c.contacted / c.opened)|round(1) if c.opened else 0 }}%"></span></div><span class="num">{{ c.contacted }}</span></div>
-        <div class="funnel-row"><span>Replied</span><div class="funnel-bar alt"><span style="width:{{ (100 * c.replied / c.opened)|round(1) if c.opened else 0 }}%"></span></div><span class="num">{{ c.replied }}</span></div>
-        <div class="funnel-row"><span>Agreed</span><div class="funnel-bar alt"><span style="width:{{ (100 * c.agreed / c.opened)|round(1) if c.opened else 0 }}%"></span></div><span class="num">{{ c.agreed }}</span></div>
-        <div class="funnel-row"><span>Booked (verified)</span><div class="funnel-bar"><span style="width:{{ (100 * c.rescued / c.opened)|round(1) if c.opened else 0 }}%"></span></div><span class="num">{{ c.rescued }}</span></div>
-        <div class="funnel-row"><span>Fixed, not booked</span><div class="funnel-bar alt"><span style="width:{{ (100 * c.fixed_not_booked / c.opened)|round(1) if c.opened else 0 }}%"></span></div><span class="num">{{ c.fixed_not_booked }}</span></div>
-        <div class="funnel-row"><span>RTO confirmed</span><div class="funnel-bar danger"><span style="width:{{ (100 * c.rto_confirmed / c.opened)|round(1) if c.opened else 0 }}%"></span></div><span class="num">{{ c.rto_confirmed }}</span></div>
-        <div class="funnel-row"><span>Opted out</span><div class="funnel-bar danger"><span style="width:{{ (100 * c.opted_out / c.opened)|round(1) if c.opened else 0 }}%"></span></div><span class="num">{{ c.opted_out }}</span></div>
-        <div class="funnel-row"><span>Needs a human</span><div class="funnel-bar alt"><span style="width:{{ (100 * c.needs_human / c.opened)|round(1) if c.opened else 0 }}%"></span></div><span class="num">{{ c.needs_human }}</span></div>
-        <div class="funnel-row"><span>Closed politely</span><div class="funnel-bar alt"><span style="width:{{ (100 * c.closed_polite / c.opened)|round(1) if c.opened else 0 }}%"></span></div><span class="num">{{ c.closed_polite }}</span></div>
-      </div>
-      <p class="hint" style="margin-top:.7rem">Median first reply {{ m.median_response_min if m.median_response_min is not none else '—' }} min · median resolution {{ m.median_resolution_min if m.median_resolution_min is not none else '—' }} min. Reply rate {{ r.reply_rate|pct }} of contacted. Rescue rate of opened {{ r.rescue_rate_opened|pct }}.</p>
-      <p class="note-box" style="margin-top:.5rem"><b>Delivered:</b> {{ m.delivered_note }}. A rescue is a verified re-attempt in the TMS, not a promise that the parcel reached the door.</p>
-    </div>
-  </div>
-
-  <div class="stack">
-    <div class="panel">
-      <div class="panel-head"><h2>Cost per rescue</h2><span class="small muted">real token usage + human queue assumption</span></div>
-      <div class="panel-pad">
-        {% if m.cost %}
-        <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-          <div class="stat"><div class="k">LLM cost</div><div class="v" style="font-size:1.15rem">{{ m.cost.llm_cost_inr|inr }}</div><div class="h">{{ m.cost.llm_calls }} calls · {{ m.cost.llm_errors }} errors</div></div>
-          <div class="stat"><div class="k">Human queue</div><div class="v" style="font-size:1.15rem">{{ m.cost.ops_cost_inr|inr }}</div><div class="h">{{ c.contacted }} contacted × ₹{{ settings.ops_cost_per_contact_inr }}</div></div>
-          <div class="stat accent"><div class="k">Per rescue</div><div class="v" style="font-size:1.15rem">{{ m.cost.cost_per_rescue_inr|inr if m.cost.cost_per_rescue_inr is not none else '—' }}</div><div class="h">cap ₹{{ m.cost.cost_limit_inr }} · {% if m.cost.within_cost_limit is none %}n/a{% elif m.cost.within_cost_limit %}<span style="color:var(--ok);font-weight:650">within cap</span>{% else %}<span style="color:var(--danger);font-weight:650">over cap</span>{% endif %}</div></div>
-        </div>
-        <table class="kv" style="margin-top:.6rem">
-          <tr><th>Model reader</th><td>{{ m.cost.llm_provider }}</td></tr>
-          <tr><th>Tokens</th><td>{{ m.cost.llm_input_tokens }} input · {{ m.cost.llm_output_tokens }} output (logged per call)</td></tr>
-          <tr><th>LLM cost per rescue</th><td>{{ m.cost.llm_cost_per_rescue_inr|inr if m.cost.llm_cost_per_rescue_inr is not none else '—' }}</td></tr>
-          <tr><th>Rules-only share</th><td>Every message that rules can read costs ₹0; the model is only called when rules are unsure.</td></tr>
-        </table>
-        {% else %}
-        <p class="muted small">No cost data yet.</p>
-        {% endif %}
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-head"><h2>By failure reason</h2></div>
-      <div class="table-wrap">
-        <table class="data">
-          <thead><tr><th>Reason</th><th class="num">Opened</th><th class="num">Contacted</th><th class="num">Booked</th><th class="num">RTO</th><th class="num">STOP</th><th class="num">Human</th></tr></thead>
-          <tbody>
-          {% for reason, row in m.by_reason.items() %}
-          <tr><td class="small">{{ reason.replace('_', ' ').title() }}</td><td class="num">{{ row.opened }}</td><td class="num">{{ row.contacted }}</td><td class="num">{{ row.booked }}</td><td class="num">{{ row.rto }}</td><td class="num">{{ row.opted_out }}</td><td class="num">{{ row.needs_human }}</td></tr>
-          {% else %}
-          <tr><td colspan="7"><div class="empty">No cases yet.</div></td></tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="grid grid-2" style="margin-top:.9rem">
-  <div class="panel">
-    <div class="panel-head"><h2>By brand</h2><span class="small muted">ops + pilot cases</span></div>
-    <div class="table-wrap">
-      <table class="data">
-        <thead><tr><th>Brand</th><th class="num">Ops</th><th class="num">Pilot</th><th class="num">Total</th></tr></thead>
-        <tbody>
-        {% for b in brands %}
-        <tr><td>{{ b.brand }}</td><td class="num">{{ b.ops }}</td><td class="num">{{ b.pilot }}</td><td class="num">{{ b.ops + b.pilot }}</td></tr>
-        {% else %}
-        <tr><td colspan="4"><div class="empty">No ops or pilot cases yet.</div></td></tr>
+  <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    <section class="card"><h2>From contact to booking</h2>
+      <div class="bars">
+        {% for label, n, cls in [('Contacted', c.contacted, ''), ('Replied', c.replied, ''), ('Agreed', c.agreed, ''), ('Booked', c.rescued, 'ok'), ('Fixed, no slot', c.fixed_not_booked, 'soft'), ('Returned', c.rto_confirmed, 'soft'), ('Said STOP', c.opted_out, 'soft'), ('Needs a person', c.needs_human, 'soft')] %}
+        <div class="bar"><div>{{ label }}</div><span class="{{ cls }}" style="width:{{ (100 * n / top)|round(1) }}%"></span><b class="num">{{ n }}</b></div>
         {% endfor %}
-        </tbody>
-      </table>
-    </div>
+      </div>
+      <p class="muted small" style="margin-top:.8rem">Only “Booked” counts as rescued. The sandbox does not report deliveries.</p>
+    </section>
+    <section class="card"><h2>By reason</h2>
+      <div class="scroll"><table><thead><tr><th>Reason</th><th class="num">Contacted</th><th class="num">Booked</th><th class="num">Returned</th></tr></thead>
+      <tbody>{% for k, row in m.by_reason.items() %}<tr><td>{{ k|reason }}</td><td class="num">{{ row.contacted }}</td><td class="num"><b>{{ row.booked }}</b></td><td class="num">{{ row.rto }}</td></tr>{% endfor %}</tbody></table></div>
+    </section>
   </div>
-  <div class="panel">
-    <div class="panel-head"><h2>Pilot snapshot</h2><a class="small" href="/console/pilot">Full week-1 view →</a></div>
-    <div class="panel-pad">
-      <table class="kv">
-        <tr><th>Pilot cases</th><td>{{ pilot.treatment.counts.opened }} treatment · {{ pilot.holdout.counts.opened }} holdout</td></tr>
-        <tr><th>Verified rescues</th><td>{{ pilot.treatment.counts.rescued }}</td></tr>
-        <tr><th>Effective RTO rate</th><td>{% if pilot.effective_rto_rate is not none %}{{ pilot.effective_rto_rate|pct }} (target {{ pilot.target_rto_rate|pct }}){% else %}—{% endif %}</td></tr>
-        <tr><th>Avoided RTO cost</th><td>{{ pilot.avoided_rto_cost_inr|inr }}</td></tr>
-        <tr><th>Total cost</th><td>{{ pilot.total_cost_inr|inr }}</td></tr>
-        <tr><th>Net saved</th><td><b>{{ pilot.net_saved_inr|inr }}</b></td></tr>
-      </table>
+  {% set p = pilot %}{% set t = p.treatment %}
+  <section class="card"><h2>Pilot, week 1</h2>
+    {% if p.effective_rto_rate is not none %}
+    {% set full = 0.5 %}
+    <div class="gauge" role="img" aria-label="Return rate {{ p.effective_rto_rate|pct }}, target {{ p.target_rto_rate|pct }}, before {{ p.baseline_rto_rate|pct }}">
+      <span style="width:{{ [100, 100 * p.effective_rto_rate / full]|min|round(1) }}%"></span>
+      <i style="left:{{ 100 * p.target_rto_rate / full }}%"></i><em class="above" style="left:{{ 100 * p.target_rto_rate / full }}%">Target {{ (p.target_rto_rate * 100)|round|int }}%</em>
+      <i style="left:{{ 100 * p.baseline_rto_rate / full }}%"></i><em class="below" style="left:{{ 100 * p.baseline_rto_rate / full }}%">Before {{ (p.baseline_rto_rate * 100)|round|int }}%</em>
     </div>
-  </div>
+    {% endif %}
+    <div class="scroll"><table>
+      <tr><td>Return rate, of parcels decided so far</td><td class="num"><b>{{ p.effective_rto_rate|pct }}</b></td></tr>
+      <tr><td>Contacted by Raseed</td><td class="num">{{ t.counts.opened }}</td></tr>
+      <tr><td>Control group, not contacted</td><td class="num">{{ p.holdout.counts.opened }}</td></tr>
+      <tr><td>Returns avoided</td><td class="num">{{ t.counts.rescued }} × ₹{{ p.rto_cost_inr|int }} = {{ p.avoided_rto_cost_inr|inr }}</td></tr>
+      <tr><td>Our cost</td><td class="num">{{ p.total_cost_inr|inr }}</td></tr>
+      <tr><td><b>Saved</b></td><td class="num"><b>{{ p.net_saved_inr|inr }}</b></td></tr>
+    </table></div>
+    <p class="muted small" style="margin-top:.6rem">Demo data. A booked parcel is counted as a return avoided until courier scans are connected.</p>
+  </section>
 </div>
 {% endblock %}
