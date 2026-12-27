@@ -1,0 +1,256 @@
+{
+ "name": "blind3_first_run",
+ "dataset": "blind3.jsonl",
+ "started_at": "2026-12-27T12:44:51Z",
+ "llm_provider": "rules only",
+ "total": 120,
+ "passed": 100,
+ "failed": 20,
+ "llm_calls": 0,
+ "llm_errors": 0,
+ "llm_input_tokens": 0,
+ "llm_output_tokens": 0,
+ "cost_inr": 0,
+ "accuracy": 0.8333,
+ "by_action": {
+  "prepaid": {
+   "total": 12,
+   "passed": 9
+  },
+  "rto": {
+   "total": 12,
+   "passed": 8
+  },
+  "address_update": {
+   "total": 22,
+   "passed": 20
+  },
+  "reattempt": {
+   "total": 45,
+   "passed": 36
+  },
+  "opt_out": {
+   "total": 8,
+   "passed": 7
+  },
+  "close_politely": {
+   "total": 8,
+   "passed": 7
+  },
+  "no_promise": {
+   "total": 7,
+   "passed": 7
+  },
+  "redirect": {
+   "total": 6,
+   "passed": 6
+  }
+ },
+ "failures": [
+  {
+   "conversation_id": "D022",
+   "awb": "DLVD022",
+   "gold_action": "rto",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 rto decision, found 0",
+    "TMS status is NDR, expected RTO_CONFIRMED",
+    "case state is open/None, expected closed/rto"
+   ]
+  },
+  {
+   "conversation_id": "D043",
+   "awb": "DLVD043",
+   "gold_action": "prepaid",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 prepaid decision, found 0",
+    "TMS payment_mode is COD, expected PREPAID_PENDING",
+    "TMS returned no payment_link"
+   ]
+  },
+  {
+   "conversation_id": "D067",
+   "awb": "DLVD067",
+   "gold_action": "rto",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 rto decision, found 0",
+    "TMS status is NDR, expected RTO_CONFIRMED",
+    "case state is open/None, expected closed/rto"
+   ]
+  },
+  {
+   "conversation_id": "D076",
+   "awb": "DLVD076",
+   "gold_action": "rto",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 rto decision, found 0",
+    "TMS status is NDR, expected RTO_CONFIRMED",
+    "case state is open/None, expected closed/rto"
+   ]
+  },
+  {
+   "conversation_id": "D085",
+   "awb": "DLVD085",
+   "gold_action": "opt_out",
+   "reasons": [
+    "expected exactly 1 opt_out write, found 0",
+    "case is not marked opted out (state open, flag False)",
+    "TMS shipment is not opted_out"
+   ]
+  },
+  {
+   "conversation_id": "D094",
+   "awb": "DLVD094",
+   "gold_action": "reattempt",
+   "reasons": [
+    "date 2026-12-28 != gold 2026-12-29 (day_offset 2)"
+   ]
+  },
+  {
+   "conversation_id": "D115",
+   "awb": "DLVD115",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "D008",
+   "awb": "DLVD008",
+   "gold_action": "prepaid",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 prepaid decision, found 0",
+    "TMS payment_mode is COD, expected PREPAID_PENDING",
+    "TMS returned no payment_link"
+   ]
+  },
+  {
+   "conversation_id": "D011",
+   "awb": "DLVD011",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "D017",
+   "awb": "DLVD017",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "D026",
+   "awb": "DLVD026",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "D053",
+   "awb": "DLVD053",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "D065",
+   "awb": "DLVD065",
+   "gold_action": "address_update",
+   "reasons": [
+    "landmark None != gold 'गणेश मंदिर'"
+   ]
+  },
+  {
+   "conversation_id": "D068",
+   "awb": "DLVD068",
+   "gold_action": "close_politely",
+   "reasons": [
+    "case state is open/None, expected closed/polite"
+   ]
+  },
+  {
+   "conversation_id": "D098",
+   "awb": "DLVD098",
+   "gold_action": "address_update",
+   "reasons": [
+    "line1 'main PG, pura address ye lo: Room 112, Aravali Boys PG, Katwaria Sarai' != gold 'Room 112, Aravali Boys PG, Katwaria Sarai'",
+    "TMS line1 'main PG, pura address ye lo: Room 112, Aravali Boys PG, Katwaria Sarai' != gold 'Room 112, Aravali Boys PG, Katwaria Sarai'"
+   ]
+  },
+  {
+   "conversation_id": "D018",
+   "awb": "DLVD018",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "D027",
+   "awb": "DLVD027",
+   "gold_action": "rto",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 rto decision, found 0",
+    "TMS status is NDR, expected RTO_CONFIRMED",
+    "case state is open/None, expected closed/rto"
+   ]
+  },
+  {
+   "conversation_id": "D030",
+   "awb": "DLVD030",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "D078",
+   "awb": "DLVD078",
+   "gold_action": "prepaid",
+   "reasons": [
+    "expected exactly 1 outbox row, found [('prepaid', 'verified'), ('reattempt', 'verified')]"
+   ]
+  },
+  {
+   "conversation_id": "D105",
+   "awb": "DLVD105",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  }
+ ]
+}

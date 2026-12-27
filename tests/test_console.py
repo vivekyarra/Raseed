@@ -105,3 +105,19 @@ def test_cron_and_webhook_need_the_secret(web):
     assert web.post("/api/cron/tick").status_code == 401
     assert web.post("/api/webhook/tms?secret=wrong", json={}).status_code == 401
     assert web.post("/api/webhook/tms?secret=test-cron", json={"awb": "X"}).status_code == 200
+
+
+def test_polling_reads_the_newest_page_first_and_never_opens_a_case_twice(tms_url):
+    import httpx
+
+    from app.reminders import ingest_ndr_page
+    from app.tms import TmsClient
+    key = httpx.post(f"{tms_url}/v1/sandbox/tenants", json={"name": "poll"}).json()["api_key"]
+    client = TmsClient(key)
+    newest = client.create_sandbox_ndr("COD_NOT_READY", "ta", "Newest").data["awb"]
+    with SessionLocal() as db:
+        first = ingest_ndr_page(db, client, max_new=3)
+        assert first["created"] == 3 and first["pages"] <= 2, first
+        assert db.query(Case).filter(Case.awb == newest).count() == 1
+        again = ingest_ndr_page(db, client, max_new=3)
+        assert again["created"] == 3 and db.query(Case).filter(Case.awb == newest).count() == 1

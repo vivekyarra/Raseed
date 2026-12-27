@@ -1,8 +1,8 @@
 {
   "name": "sample_conversations",
-  "dataset": "sample_conversations.jsonl",
+  "dataset": "samples.jsonl",
   "total": 300,
-  "started_at": "2026-12-27T12:19:29Z",
+  "started_at": "2026-12-27T12:46:38Z",
   "llm_provider": "rules only",
   "failures": [],
   "by_action": {
@@ -2160,8 +2160,8 @@
     "correction": 0,
     "other": 0
   },
-  "duration_seconds": 44.0,
-  "tenant_id": "fakee603f06a",
-  "notes": "300/300 (100.0%) · 44s · provider=rules only · llm_calls=0 (0 errors) · tokens=0 in/0 out · cost=₹0.0000 · sources={'rule': 224, 'llm': 0, 'correction': 0, 'other': 0}",
+  "duration_seconds": 38.8,
+  "tenant_id": "fakec575cc04",
+  "notes": "300/300 (100.0%) · 39s · provider=rules only · llm_calls=0 (0 errors) · tokens=0 in/0 out · cost=₹0.0000 · sources={'rule': 224, 'llm': 0, 'correction': 0, 'other': 0}",
   "report_path": "C:\\Users\\vivek\\Downloads\\accio\\raseed\\evals\\reports\\sample_conversations.json"
 }

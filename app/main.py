@@ -617,7 +617,7 @@ def _twilio_signature_ok(request: Request, params: dict[str, str]) -> bool:
     if request.url.query:
         url += "?" + request.url.query
     payload = url + "".join(f"{k}{params[k]}" for k in sorted(params))
-    digest = hmac.new(s.twilio_auth_token.encode("utf-8"), payload.encode("utf-8"), hashlib.sha1).digest()  # NOSONAR: Twilio signs with HMAC-SHA1
+    digest = hmac.new(s.twilio_auth_token.encode("utf-8"), payload.encode("utf-8"), hashlib.sha1).digest()  # NOSONAR
     return hmac.compare_digest(b64encode(digest).decode("ascii"), header)
 
 

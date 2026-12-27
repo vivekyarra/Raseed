@@ -21,7 +21,7 @@ _NEGATED_PIN = re.compile(r"(?:\bnot|\binstead of|\bwas)\s+" + _PIN_WORD + r"?\s
 
 _PRE = re.compile(
     r"(?:^|(?<=[\s,]))(?:near\s*by|nearby|near\s+to|near|opposite\s+to|opposite|opp\.?|beside|behind|next\s+to|close\s+to|adjacent\s+to|in\s+front\s+of|"
-    r"land\s*mark|लैंडमार्क|லேண்ட்மார்க்|அடையாளம்)\s*(?:is|hai|है|:|-|–|=)?\s+(?=\S)",
+    r"land\s*mark|लैंडमार्क|லேண்ட்மார்க்|அடையாளம்|पहचान(?:\s+के\s+लिए)?|pehchan(?:\s+ke\s+liye)?)\s*(?:is|hai|है|:|-|–|=)?\s+(?=\S)",
     re.IGNORECASE,
 )
 _POST = re.compile(
@@ -41,7 +41,7 @@ _CHAT = re.compile(
 )
 _PLACE = re.compile(
     r"\b(?:flat|plot|house|door|villa|villas|building|bldg|tower|apartments?|apt|floor|block|wing|colony|nagar|sector|lane|cross|street|st|road|rd|marg|extension|enclave|vihar|avenue|khand|"
-    r"puram|layout|phase|gali|mohalla|society|residency|heights|towers|main|garden|gardens|park|stage|salai|theru|bagh|ganj|pur|chowk|h\.?\s?no)\b|"
+    r"puram|layout|phase|gali|mohalla|society|residency|heights|towers|main\s+(?:road|gate|street)|\d+(?:st|nd|rd|th)\s+main|garden|gardens|park|stage|salai|theru|bagh|ganj|pur|chowk|h\.?\s?no)\b|"
     r"फ्लैट|प्लॉट|मकान\s+नंबर|कॉलोनी|नगर|सेक्टर|गली|रोड|मार्ग|विहार|मोहल्ला|அபார்ட்மெண்ட்|தெரு|சாலை|நகர்|காலனி|பிளாட்|செக்டர்",
     re.IGNORECASE,
 )
@@ -182,6 +182,8 @@ def parse_address_message(text: str, *, expecting: str | None = None) -> Address
                 if not part or _is_chat(part):
                     continue
             part = re.sub(r"(?:^(?:ab|now|abhi|अब|இப்போ)\s+)|(?:\s+(?:me|mein|में|pe|par)\s+(?:rehta|rehti|rehte|rahta|रहता|रहती|रहते)\S*(?:\s+\S+)?$)", "", part, flags=re.IGNORECASE)
+            if ":" in part and re.search(r"\d", part.rsplit(":", 1)[1]):
+                part = part.rsplit(":", 1)[1].strip()  # "full address ye lo: Room 112"
             if not line_parts:
                 lead = _LEAD.match(part)
                 if lead and _LETTER.search(part[lead.end() :] + "x") and (re.search(r"\d", part[lead.end() :]) or _PLACE.search(part[lead.end() :])):

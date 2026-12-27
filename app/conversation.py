@@ -477,7 +477,7 @@ def _dispatch(
         return
     if intent == "reattempt":
         adds_slot = action == "address" or (action == "prepaid" and _AFFIRM_RE.search(text))
-        if adds_slot and reading.day_offset is not None and reading.slot:
+        if adds_slot and reading.day_offset is not None and reading.slot and not reading.flexible:
             # They added a slot to the change we read back: put both in one read-back.
             prop["then"] = _slot_choice(reading, today)
             _read_back(db, case, prop, lang, channel)
@@ -762,7 +762,7 @@ def _handle_address(
     if prop.get("action") == "address":  # they are correcting what we read back
         draft = {k: prop[k] for k in ("line1", "landmark", "pincode", "landmark_skipped") if prop.get(k)}
     asking = draft.pop("asking", None) or ("landmark" if prop.get("action") == "address" and not prop.get("landmark") else None)
-    if reading.day_offset is not None and reading.slot:
+    if reading.day_offset is not None and reading.slot and not reading.flexible:
         then = _slot_choice(reading, today)
 
     parsed = parse_address_message(text, expecting=asking)
@@ -849,7 +849,7 @@ def _handle_prepaid(db: Session, case: Case, reading: nlu.Reading, lang: str, to
             return
         return _do_handoff(db, case, lang, "payment_link_missing", channel)
     prop: dict[str, Any] = {"action": "prepaid", "source": reading.source, "cod_amount": int(case.cod_amount or 0)}
-    if reading.day_offset is not None and reading.slot:
+    if reading.day_offset is not None and reading.slot and not reading.flexible:
         prop["then"] = _slot_choice(reading, today)
     _read_back(db, case, prop, lang, channel)
 

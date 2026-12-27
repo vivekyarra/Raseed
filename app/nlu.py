@@ -6,8 +6,9 @@ How it works, top to bottom:
   2. Days and slots are found as *mentions*. Each "not" is attached to one mention,
      so "not evening, come morning" means morning and "kal nahi parso" means parso.
   3. `rule_reading` checks intents in a fixed priority order.
-  4. `is_yes` is a closed list: every word must be a known confirming word. Anything
-     else ("not sure", "yes but evening", "ok if it's free") is not a yes.
+  4. `is_yes` is strict. Either every word is a known confirming word, or the message opens
+     with a clear yes and contains nothing that could take it back: no "not", "but", "if",
+     question, new day, new address or other request.
 
 `Reading.confident` is False when most of the words are unknown to us. Only then is
 the optional model asked for a second opinion (see llm.py). Code still decides.
@@ -38,6 +39,7 @@ class Reading:
     slots_mentioned: list[str] = field(default_factory=list)
     slots_negated: list[str] = field(default_factory=list)
     asap: bool = False
+    flexible: bool = False  # "any time": we picked the slot, they did not
     day_options: list[int] = field(default_factory=list)   # every day/slot they mentioned positively
     slot_options: list[str] = field(default_factory=list)
     no_return: bool = False
@@ -139,7 +141,7 @@ _STOP_MESSAGING = _compile(
 _TIME_LIMITED = _compile("at night|night|late night|raat ko|raat mein|रात को|रात में|இரவில்|after 9|office hours|during work")
 
 _ABUSE = _compile(
-    "useless|idiot|idiots|stupid|fool|fools|worst|go to hell|shut up|fuck|fucking|fuck off|bloody|bastard|bastards|asshole|shit|bullshit|scam|scammer|scammers|fraud|frauds|nonsense|rubbish|pathetic|moron|morons|"
+    "brainless|dumb|clueless|incompetent|shameless|jokers|clowns|disgusting|horrible service|terrible service|pathetic service|useless|idiot|idiots|stupid|fool|fools|worst|go to hell|shut up|fuck|fucking|fuck off|bloody|bastard|bastards|asshole|shit|bullshit|scam|scammer|scammers|fraud|frauds|nonsense|rubbish|pathetic|moron|morons|"
     "wasting my time|waste of time|harassing|harassment|harass|leave me alone|get lost|dont disturb|stop disturbing|stop bothering|"
     "ghatiya|ghatia|dimag kharab|dimaag kharab|sharam karo|sharam nahi|nikamme|nakara|gande log|pagal|paagal|bekaar|bekar|bewakoof ho|bevakoof|bewkoof|bakwas|bakwaas|dimaag mat khao|dimag mat khao|faltu|harami|kamine|kutte|chutiya|chutiye|madarchod|bhenchod|bc|mc|saale|gadhe|chor ho|sab chor|"
     "pareshan mat|tang mat|bhad mein jao|baar baar message|baar baar phone|baar baar call|"
@@ -186,9 +188,9 @@ _HUMAN = _compile(
 
 _NO_RETURN = _compile(
     "dont send it back|dont send back|do not send it back|do not send back|dont return|do not return|dont return it|dont cancel|do not cancel|not cancel|never cancelled|didnt cancel|did not cancel|didnt refuse|did not refuse|cancel the return|cancel return|cancel the cancellation|"
-    "refused by mistake|cancelled by mistake|by mistake|no return|stop the return|dont take it back|"
-    "wapas mat|vapas mat|return mat|cancel mat|return nahi karna|cancel nahi karna|return nahi|galti se|wapas nahi bhej*|"
-    "वापस मत|वापिस मत|रिटर्न मत|कैंसल मत|रद्द मत|गलती से|वापस नहीं भेज*|"
+    "refused by mistake|cancelled by mistake|returned by mistake|rejected by mistake|galti se cancel|galti se return|galti se mana|galti se refuse|गलती से मना|गलती से रद्द|गलती से कैंसल|no return|stop the return|dont take it back|"
+    "wapas mat|vapas mat|return mat|cancel mat|return nahi karna|cancel nahi karna|return nahi|wapas nahi bhej*|"
+    "वापस मत|वापिस मत|रिटर्न मत|कैंसल मत|रद्द मत|वापस नहीं भेज*|"
     "திருப்பி அனுப்பாதீர்கள்|திருப்பி அனுப்பாதீங்க|திருப்பி அனுப்ப வேண்டாம்|திரும்ப அனுப்பாதீர்கள்|திரும்ப அனுப்ப வேண்டாம்|ரத்து செய்யாதீர்கள்|ரத்து செய்ய வேண்டாம்|தவறுதலாக"
 )
 _FAMILY = r"(?:brother|sister|wife|husband|son|daughter|mother|father|mom|mum|dad|family|friend|bhai|behen|biwi|pati|beta|beti|papa|mummy|भाई|बहन|पत्नी|पति|बेटे|बेटी|पापा|मम्मी|சகோதரர்|அண்ணன்|தம்பி|மனைவி|கணவர்|மகன்|மகள்|அப்பா|அம்மா)"
@@ -197,20 +199,20 @@ _RTO_STRONG = _compile(
     "never ordered|never placed this order|never placed the order|didnt place this order|did not place this order|not accepting|not taking it|not going to take it|wont be taking it|didnt order|did not order|not ordered|havent ordered|not my order|not mine|isnt mine|ordered by mistake|return it|return this|return the parcel|return the order|return parcel|return my order|return karo|return kar do|return kardo|return karna|return please|please return|"
     "send it back|send this back|send back|take it back|take back|rto|cancel it|cancel this|cancel the order|cancel my order|cancel order|cancel the delivery|cancel delivery|cancel karo|cancel kar do|cancel kardo|cancel karna|cancel kar dijiye|cancel please|please cancel|"
     "want to cancel|want to return|changed my mind|not interested|no longer want|no longer required|not required anymore|not needed anymore|dont need it now|no longer need|dont need it anymore|dont want it anymore|dont want it any more|bought it elsewhere|bought elsewhere|refuse the parcel|refuse it|i refuse|reject it|"
-    "order nahi kiya|order hi nahi kiya|order nahin kiya|order nhi kiya|order nahi kia|maine nahi mangaya|nahi mangwaya|nahi mangaya|mera order nahi|mera nahi hai|wapas le jao|wapas le jaao|wapas bhej do|wapas bhejo|wapas bhej|wapas kar do|wapas karo|wapas le jaiye|wapis bhej do|vapas bhej do|mann badal gaya|man badal gaya|maine nahi kiya|maine order nahi|maine to order nahi|order maine nahi|"
-    "ऑर्डर नहीं किया|ऑर्डर ही नहीं किया|ऑर्डर नही किया|आर्डर नहीं किया|नहीं मंगाया|नहीं मंगवाया|मेरा ऑर्डर नहीं|मेरा नहीं है|वापस ले जाइए|वापस ले जाओ|वापस भेज दीजिए|वापस भेज दो|वापस भेजो|वापस भेजिए|वापस कर दो|वापस कर दीजिए|वापिस भेज दो|वापिस ले जाओ|रद्द कीजिए|रद्द कर दो|रद्द कर दीजिए|रद्द करो|रद्द करें|कैंसिल कर दो|कैंसिल करो|कैंसिल कर दीजिए|कैंसिल करवा दो|कैंसल करो|कैंसल कर दो|कैंसल कर दीजिए|रिटर्न कर दो|रिटर्न करो|मन बदल गया|"
+    "order nahi kiya|order hi nahi kiya|order nahin kiya|order nhi kiya|order nahi kia|maine nahi mangaya|nahi mangwaya|nahi mangaya|mera order nahi|mera nahi hai|wapas le jao|wapas le jaao|wapas bhej do|wapas bhejo|wapas bhej|wapas kar do|wapas karo|wapas le jaiye|wapis bhej do|vapas bhej do|lauta do|lauta dijiye|lautana hai|mann badal gaya|man badal gaya|maine nahi kiya|maine order nahi|maine to order nahi|order maine nahi|"
+    "ऑर्डर नहीं किया|ऑर्डर ही नहीं किया|ऑर्डर नही किया|आर्डर नहीं किया|नहीं मंगाया|नहीं मंगवाया|मेरा ऑर्डर नहीं|मेरा नहीं है|वापस ले जाइए|वापस ले जाओ|वापस भेज दीजिए|वापस भेज दो|वापस भेजो|वापस भेजिए|वापस कर दो|वापस कर दीजिए|वापिस भेज दो|वापिस ले जाओ|रद्द कीजिए|रद्द कर दो|रद्द कर दीजिए|रद्द करो|रद्द करें|कैंसिल कर दो|कैंसिल करो|कैंसिल कर दीजिए|कैंसिल करवा दो|कैंसल करो|कैंसल कर दो|कैंसल कर दीजिए|रिटर्न कर दो|रिटर्न करो|मन बदल गया|लौटा दीजिए|लौटा दो|लौटाना है|लौटा दें|वापस कर दें|"
     "ஆர்டர் செய்யவில்லை|ஆர்டர் செய்யல|ஆர்டர் பண்ணல|ஆர்டர் இல்லை|என்னுடையது இல்லை|திருப்பி அனுப்புங்கள்|திருப்பி அனுப்புங்க|திருப்பி அனுப்பு|திருப்பி அனுப்பிவிடுங்கள்|திரும்ப அனுப்புங்கள்|திரும்ப அனுப்பு|திருப்பி எடுத்து*|ரத்து செய்யுங்கள்|ரத்து செய்|ரத்து பண்ணுங்க|கேன்சல் செய்யுங்கள்|கேன்சல் பண்ணுங்க|கேன்சல் பண்ணிடுங்க|cancel பண்ணுங்க|cancel பண்ணிடுங்க|cancel செய்யுங்கள்|return பண்ணுங்க|return பண்ணிடுங்க|ரிட்டர்ன் பண்ணுங்க|ரிட்டர்ன் பண்ணிடுங்க|order பண்ணவே இல்ல|order பண்ணல|order பண்ணவில்லை|order செய்யவில்லை|ஆர்டர் பண்ணவே இல்ல|ஆர்டர் பண்ணவில்லை|திருப்பி எடுங்க|திருப்பி அனுப்பிடுங்க|மனம் மாறி*"
 )
 _RTO_WORD = re.compile(r"^(?:please )?(?:return|cancel|rto|refuse|refused|रिटर्न|रद्द|कैंसल|ரத்து|ரிட்டர்ன்)(?: please)?$")
 _RTO_WEAK = _compile(
-    "dont want it|dont want this|dont want the parcel|dont want|do not want it|do not want|dont need it|dont need|do not need|no need|will not take|wont take|wont accept|will not accept|"
+    "cancel|just cancel|कैंसल|कैंसिल|रद्द|கேன்சல்|ரத்து|dont want it|dont want this|dont want the parcel|dont want|do not want it|do not want|dont need it|dont need|do not need|no need|will not take|wont take|wont accept|will not accept|"
     "nahi chahiye|nahin chahiye|nhi chahiye|nahi chaiye|nahi chahie|nahi lena|lena nahi|lena bhi nahi|lena hi nahi|nahi lunga|nahi lungi|nahi loonga|nhi lena|zaroorat nahi|jarurat nahi|zarurat nahi|जरूरत ही नहीं|लेना नहीं|नहीं लेंगे|नहीं लूँगा|नहीं चाहिए|नही चाहिए|नहीं लेना|नहीं लूंगा|जरूरत नहीं|वேண்டாம்|வேண்டாம்|வேணாம்|தேவையில்லை|தேவை இல்லை|vendam|venam"
 )
 
 _PAY_ONLINE = _compile(
     "prepaid|pre-paid|pre paid|online|pay online|online pay|online payment|upi|gpay|google pay|phonepe|phone pe|paytm|bhim|payment link|pay link|link|qr|qr code|scanner|card|debit card|credit card|net banking|netbanking|digital payment|phone se payment|phone se pay|account transfer|bank transfer|"
     "ऑनलाइन|फोन से भुगतान|फोन से पेमेंट|फोन से पैसे|जीपे|यूपीआई|प्रीपेड|पेमेंट लिंक|लिंक|कार्ड से|गूगल पे|फोन पे|पेटीएम|क्यूआर|"
-    "ஆன்லைன்|ஆன்லைனில்|யுபிஐ|யூபிஐ|ப்ரீபெய்டு|லிங்க்|கூகுள் பே|போன்பே|கார்டு*|இணையத்தில்"
+    "ஆன்லைன்*|யுபிஐ|யூபிஐ|ப்ரீபெய்டு|லிங்க்|கூகுள் பே|போன்பே|கார்டு*|இணையத்தில்"
 )
 _NO_ONLINE = _compile("no online|not online|not paying online|wont pay online|dont want to pay online|cash only|only cash|cash hi dunga|dont send link|no link|online nahi|online nhi|link mat|upi nahi|ऑनलाइन नहीं|லிங்க் வேண்டாம்|ஆன்லைன் வேண்டாம்")
 _NO_CASH = _compile(
@@ -236,7 +238,7 @@ _CONFIRM_QUESTION = _compile(
 _YES = _words(
     "yes yess yesss yeah yea yep yup ya y ok okay okk okie k sure proceed ahead cool pakka pucca hn hnn hmm thk done crct"
     " correct confirm confirmed confirming right fine absolutely definitely perfect agreed approved exactly done great haan han haa haanji ha hanji ji sahi theek thik thk bilkul chalega "
-    "हाँ हां हा हांजी हाँजी जी सही ठीक बिल्कुल पक्का चलेगा कन्फर्म ஆம் ஆமாம் ஆமா சரி சரிதான் ஓகே உறுதி ஓகே கண்டிப்பாக பண்ணலாம் ஆமாங்க ஆமாம்ங்க சரிங்க சரியா ஓகேங்க கரெக்ட் கரெக்டு ம்ம் ம் ரைட்டு aama aamaa aamam seri sari"
+    "हाँ हां हा हांजी हाँजी जी सही ठीक बिल्कुल पक्का चलेगा कन्फर्म ஆம் ஆமாம் ஆமா சரி சரிதான் ஓகே உறுதி ஓகே கண்டிப்பாக பண்ணலாம் கண்டிப்பா கன்பார்ம் கன்ஃபார்ம் ஆமாங்க ஆமாம்ங்க சரிங்க சரியா ஓகேங்க கரெக்ட் கரெக்டு ம்ம் ம் ரைட்டு aama aamaa aamam seri sari"
 )
 _YES_FILLER = _words(
     "please pls plz thats that is its it this looks sounds good go ahead book do so all thank you thanks sir madam bhai bhaiya hai h he hain kar karo kardo karna dijiye dijie kijiye de dena boss works for me i with "
@@ -271,9 +273,9 @@ _COMMON = _words(
 # ---------------------------------------------------------------------------
 
 _SLOTS = {
-    "morning": _compile("before noon|morning|mornings|mrng|mrg|mornin|mrning|early morning|forenoon|subah|subha|subeh|savere|sawere|सुबह|सवेरे|காலை*|kaalai|kaalaila"),
-    "afternoon": _compile("afternoon|afternoons|noon|aftrnoon|after noon|lunch time|after lunch|lunch ke baad|lunch k baad|dopahar|dopehar|dopeher|duphar|dupahar|dphr|dophr|dopahr|dopehr|दोपहर|மதியம்|மத்தியானம்|பிற்பகல்*|மதிய*|madhiyam"),
-    "evening": _compile("evening|evenings|evng|evg|eve|tonight|night|shaam|sham|shm|shyam|saam|raat|शाम|सायं|रात|மாலை*|சாயங்காலம்|சாயந்திரம்|இரவு*|maalai"),
+    "morning": _compile("before noon|மார்னிங்|morning|mornings|mrng|mrg|mornin|mrning|early morning|forenoon|subah|subha|subeh|savere|sawere|सुबह|सवेरे|காலை*|kaalai|kaalaila"),
+    "afternoon": _compile("ஆஃப்டர்நூன்|afternoon|afternoons|noon|aftrnoon|after noon|lunch time|post lunch|after lunch|lunch ke baad|lunch k baad|dopahar|dopehar|dopeher|duphar|dupahar|dphr|dophr|dopahr|dopehr|दोपहर|மதியம்|மத்தியானம்|பிற்பகல்*|மதிய*|madhiyam"),
+    "evening": _compile("ஈவினிங்|ஈவ்னிங்|evening|evenings|evng|evg|eve|tonight|night|shaam|sham|shm|shyam|saam|raat|शाम|सायं|रात|மாலை*|சாயங்காலம்|சாயந்திரம்|இரவு*|maalai"),
 }
 _DAYS = [
     ("abs", 2, _compile("day after tomorrow|day after tmrw|day after|overmorrow|parso|prso|parson|parsoo|परसों|परसो|நாளை மறுநாள்|நாளைமறுநாள்|நாளை மறுதினம்|மறுநாள்|நாளன்னைக்கு|naalai marunaal")),
@@ -304,7 +306,7 @@ _PAST_EN = _words("missed came yesterday")
 _CORRECTION = _compile("no wait|wait|sorry|actually|rather|instead|i mean|nahi nahi|matlab|balki|नहीं नहीं|मतलब|बल्कि|இல்லை இல்லை|இல்ல இல்ல|वेண்டாம் வேண்டாம்|nhi nhi|no no|arre nahi|अरे नहीं")
 
 
-@dataclass
+@dataclass(eq=False)
 class _Mention:
     kind: str  # day | slot
     value: int | str
@@ -351,7 +353,7 @@ def _mentions(norm: str, today: date) -> list[_Mention]:
                 if add_days(today, off).day == dom:
                     add("day", off, m.start(), m.end())
                     break
-    cleaned = re.sub(r"good (?:morning|afternoon|evening|night)", lambda x: "x" * len(x.group().split(" ")[0]) + " " + "x" * len(x.group().split(" ")[1]), norm)
+    cleaned = re.sub(r"(?:good (?:morning|afternoon|evening|night)|night (?:shift|duty|shifts)|raat ki)", lambda x: "x" * len(x.group().split(" ")[0]) + " " + "x" * len(x.group().split(" ")[1]), norm)
     for slot, pat in _SLOTS.items():
         for m in pat.finditer(cleaned):
             add("slot", slot, m.start(), m.end())
@@ -416,6 +418,20 @@ def _attach_negation(tokens: list[str], ms: list[_Mention]) -> None:
             seen += 1
 
 
+def _asked_for(ms: list[_Mention], tokens: list[str]) -> list[_Mention]:
+    """ "Kal pura din soungi, parso dopahar me bhejna": the day beside the delivery verb is the request."""
+    if len({m.value for m in ms}) < 2:
+        return ms
+
+    def in_request(m: _Mention) -> bool:
+        a = max((i for i in range(m.start) if tokens[i] == BREAK), default=-1) + 1
+        b = next((i for i in range(m.end, len(tokens)) if tokens[i] == BREAK), len(tokens))
+        return bool(_DELIVER.search(" ".join(tokens[a:b])))
+
+    chosen = [m for m in ms if in_request(m)]
+    return chosen if len({m.value for m in chosen}) == 1 else ms
+
+
 def _read_when(text: str, today: date) -> Reading:
     norm = normalise(text)
     tokens = norm.split(" ") if norm else []
@@ -453,6 +469,7 @@ def _read_when(text: str, today: date) -> Reading:
         # "I'm out today, back day after": today is the reason, the other day is the request.
         later = [d for d in good_days if d.value != 0]
         good_days = later or good_days
+        good_days = _asked_for(good_days, tokens)
         pick = good_days[0]
         if len(good_days) > 1 and _CORRECTION.search(" ".join(tokens[good_days[0].end : good_days[-1].start])):
             pick = good_days[-1]
@@ -463,13 +480,14 @@ def _read_when(text: str, today: date) -> Reading:
             r.day_adjusted = "sunday" if 0 <= raw <= 6 and is_sunday(add_days(today, raw)) else "window"
 
     good_slots: list[str] = []
+    asked = _asked_for([s for s in slots if not s.negated], tokens)
     for s in slots:
         name = str(s.value)
         if name not in r.slots_mentioned:
             r.slots_mentioned.append(name)
         if s.negated and name not in r.slots_negated:
             r.slots_negated.append(name)
-        if not s.negated and name not in good_slots:
+        if s in asked and name not in good_slots:
             good_slots.append(name)
     r.slot_negated = bool(r.slots_negated)
     if len(good_slots) > 1 and good_days:
@@ -485,6 +503,7 @@ def _read_when(text: str, today: date) -> Reading:
         r.slot = next(s for s in _SLOTS if s not in r.slots_negated)
     if not good_slots and not r.slots_negated and _ANYTIME.search(norm):
         r.slot = "morning"
+        r.flexible = True
         r.slots_mentioned = ["morning"]
         if not good_days:
             r.day_offset, _ = nearest_valid(1, today)
@@ -506,6 +525,10 @@ def parse_slot(text: str) -> Reading:
 # ---------------------------------------------------------------------------
 
 
+_STOP_SENTENCE = re.compile(r"(?<!\S)(?:dont|not|no|stop|never|without)(?!\S)((?: (?!\|)\S+){0,6}?) (?:messages?|msgs?|texts?|sms|whatsapps?)(?!\S)")
+_READ_MESSAGE = re.compile(r"(?<!\S)(?:get|got|receive|received|see|saw|seen|read|notice|noticed|check|checked|reply|replied|understand)(?!\S)")
+
+
 def is_stop(text: str) -> bool:
     norm = normalise(text)
     if not norm:
@@ -513,6 +536,9 @@ def is_stop(text: str) -> bool:
     if _STOP_MESSAGING.search(norm):
         # "No messages at night" and "cash on delivery band karo" are not opt-outs.
         return not (_TIME_LIMITED.search(norm) and not _STOP_WORD.search(norm))
+    m = _STOP_SENTENCE.search(norm)  # "kindly do not send me any further messages"
+    if m and not _READ_MESSAGE.search(m.group(1)) and not _TIME_LIMITED.search(norm):
+        return True
     for clause in norm.split(BREAK):
         words = [w for w in clause.split() if w != "?"]
         if words and _STOP_WORD.search(" ".join(words)) and all(w in _STOP_FILLER for w in words):
@@ -521,13 +547,35 @@ def is_stop(text: str) -> bool:
     return bool(re.search(r"(?<![A-Za-z])STOP(?![A-Za-z])", text)) and bool(re.search(r"[a-z\u0900-\u0BFF]", text))
 
 
+_OPENS_YES = _words("yes yess yesss yeah yea yep yup sure perfect confirm confirmed correct absolutely definitely haan han haa hn haanji hanji ji bilkul हाँ हां हांजी हाँजी जी बिल्कुल ஆம் ஆமாம் ஆமா ஆமாங்க சரி சரிங்க கண்டிப்பா கண்டிப்பாக")
+_TAKES_IT_BACK = _words(
+    "not no dont didnt cant cannot wont never but if unless maybe perhaps think thinking wait later check checking ask asking let when until instead except only change different wrong other another first before after "
+    "nahi nahin nhi mat lekin magar par agar shayad baad pehle ruko rukiye soch sochna puch puchkar badal dusra galat abhi "
+    "नहीं नही मत लेकिन मगर पर अगर शायद बाद पहले रुको रुकिए सोच पूछ बदल दूसरा गलत "
+    "who what why where how which whats kya kab kaun kyun kyu kahan kaise क्या कब कौन क्यों कहाँ कैसे என்ன யார் ஏன் எப்போ எங்கே எப்படி "
+    "இல்லை இல்ல வேண்டாம் ஆனால் ஆனா பிறகு அப்புறம் யோசி மாற்று வேற தவறு"
+)
+
+
 def is_yes(text: str, *, pending_proposal: bool = True, action: str | None = None) -> bool:
-    """True only if every word is a known confirming word and at least one means yes."""
-    words = [w for w in normalise(text).split() if w != BREAK]
+    """A yes to what we just read back. When in doubt it is not a yes, and we ask again."""
+    norm = normalise(text)
+    words = [w for w in norm.split() if w != BREAK]
     if not words or "?" in words:
         return False
     allowed = _YES | _YES_FILLER | _YES_CONTEXT.get(action or "", set())
-    return any(w in _YES for w in words) and all(w in allowed for w in words)
+    if any(w in _YES for w in words) and all(w in allowed for w in words):
+        return True
+    # "Yes, that is perfectly fine, see you then." Opens with a yes and nothing takes it back.
+    if words[0] not in _OPENS_YES or len(words) > 14 or any(w in _TAKES_IT_BACK - allowed for w in words):
+        return False
+    if any(ch.isdigit() for ch in norm) or re.search(_FAMILY, norm) or is_discount_ask(text):
+        return False
+    when = _read_when(text, date.today())
+    if when.day_mentioned or when.slots_mentioned or when.asap:
+        return False
+    other = {"rto": (_PAY_ONLINE, _ADDRESS_CUE), "prepaid": (_RTO_STRONG, _RTO_WEAK, _ADDRESS_CUE)}.get(action or "", (_RTO_STRONG, _RTO_WEAK, _PAY_ONLINE, _NO_CASH))
+    return not any(p.search(norm) for p in (*other, _ABUSE, _OFFTOPIC, _HUMAN, _ALREADY_GOT, _ALREADY_PAID))
 
 
 def is_no(text: str) -> bool:
@@ -618,7 +666,7 @@ def rule_reading(text: str, today: date | None = None, *, default_language: str 
     if addr.line1 or addr.swap or addr.pincode:
         # Numbers in an address are not dates or times: read the timing from the other words only.
         when = _read_when(addr.other_text, today)
-        for name in ("day_offset", "day_requested", "day_adjusted", "day_negated", "day_mentioned", "slot", "slot_negated", "day_options", "slot_options", "slots_mentioned", "slots_negated", "asap"):
+        for name in ("day_offset", "day_requested", "day_adjusted", "day_negated", "day_mentioned", "slot", "slot_negated", "day_options", "slot_options", "slots_mentioned", "slots_negated", "asap", "flexible"):
             setattr(r, name, getattr(when, name))
     wants_when = r.day_offset is not None or r.slot is not None
     delivers = bool(_DELIVER.search(norm))
@@ -656,7 +704,7 @@ def rule_reading(text: str, today: date | None = None, *, default_language: str 
     if _RTO_WEAK.search(norm) and not wants_when and not r.day_negated and not r.slot_negated:
         return done("rto")
 
-    if is_yes(text):
+    if is_yes(text) and not _WANT.search(norm):
         return done("yes")
     if is_no(text):
         return done("no")

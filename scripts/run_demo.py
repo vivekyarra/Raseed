@@ -53,10 +53,10 @@ def main(argv: list[str] | None = None) -> int:
 
     # Environment must be set before importing app modules (settings and the DB engine are module-level).
     os.environ.setdefault("DATABASE_URL", "sqlite:///./raseed.db")
-    os.environ["TMS_BASE_URL"] = f"http://127.0.0.1:{args.tms_port}"
+    os.environ["TMS_BASE_URL"] = f"http://127.0.0.1:{args.tms_port}"  # NOSONAR
     os.environ["TMS_RATE_LIMIT_RPM"] = "9999"
     os.environ["EVAL_ENABLED"] = os.environ.get("EVAL_ENABLED", "1")
-    os.environ["PUBLIC_BASE_URL"] = f"http://{args.host}:{args.port}"
+    os.environ["PUBLIC_BASE_URL"] = f"http://{args.host}:{args.port}"  # NOSONAR
     os.environ.setdefault("ENABLE_BREAK_SWITCH", "1")
     os.environ.setdefault("ENABLE_SANDBOX_TOOLS", "1")
 

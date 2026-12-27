@@ -308,7 +308,7 @@ async def create_ndr(request: Request):
             "address": {"line1": "108, Civil Lines", "city": "Mumbai", "pincode": "400013"},
             "items": [{"sku": "SKU8413", "name": "Kurta", "qty": 1}],
         }
-        tenant["events"].insert(0, event)
+        tenant["events"].append(event)  # the real TMS adds new NDRs at the end
         tenant["shipments"][awb] = {
             "awb": awb,
             "brand": "Wakefit",

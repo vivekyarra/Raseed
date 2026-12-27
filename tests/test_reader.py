@@ -73,11 +73,11 @@ INTENTS = [
     # opt-out
     ("STOP", "stop"), ("stop", "stop"), ("Please STOP", "stop"), ("stop messaging me", "stop"), ("stop bhejna band karo", "stop"),
     ("Don't message me again", "stop"), ("mujhe message mat karo", "stop"), ("मुझे मैसेज मत भेजो", "stop"),
-    ("எனக்கு மெசேஜ் அனுப்பாதீர்கள்", "stop"), ("STOP. I already told you", "stop"), ("unsubscribe", "stop"), ("no more messages please", "stop"),
+    ("எனக்கு மெசேஜ் அனுப்பாதீர்கள்", "stop"), ("STOP. I already told you", "stop"), ("unsubscribe", "stop"), ("no more messages please", "stop"), ("I would be grateful if you did not send me any further messages on this number.", "stop"),
     ("Please stop messaging me. STOP", "stop"), ("மெசேஜ் அனுப்புவதை STOP", "stop"),
     # looks like an opt-out, is not
     ("don't send it today", "reattempt"), ("cash on delivery band karo, online karna hai", "prepaid"), ("stop the return, I want it", "no_return"),
-    ("stop wasting my time", "abuse"), ("near bus stop, Flat 12, MG Road, pincode 560038", "address"),
+    ("stop wasting my time", "abuse"), ("I did not get your message, what is this", "unknown"), ("near bus stop, Flat 12, MG Road, pincode 560038", "address"),
     # keep the parcel
     ("don't send it back", "no_return"), ("No, cancel the return", "no_return"), ("I refused by mistake", "no_return"), ("wapas mat bhejo", "no_return"),
     ("वापस मत भेजो", "no_return"), ("திருப்பி அனுப்பாதீர்கள்", "no_return"), ("oh my brother ordered it", "no_return"), ("bhai ne order kiya tha", "no_return"),
@@ -110,12 +110,12 @@ def test_intent(text, intent):
     assert nlu.rule_reading(text, MON).intent == intent
 
 
-@pytest.mark.parametrize("text", ["Yes, correct", "yes", "ok", "Haan sahi hai", "हाँ, सही है", "ஆம், சரி", "👍", "yes please book it", "Haan bilkul sahi.", "जी हाँ, सही है।", "ok done", "Yes, that's right.", "confirm", "haan ji", "perfect"])
+@pytest.mark.parametrize("text", ["Yes, correct", "yes", "ok", "Haan sahi hai", "हाँ, सही है", "ஆம், சரி", "👍", "yes please book it", "Haan bilkul sahi.", "जी हाँ, सही है।", "ok done", "Yes, that's right.", "confirm", "haan ji", "perfect", "Yes, that is perfectly fine. Thank you.", "sure thing 👍", "जी, यही सही रहेगा।", "yes that suits me well", "haan bhai pakka wahi"])
 def test_a_clear_yes(text):
     assert nlu.is_yes(text)
 
 
-@pytest.mark.parametrize("text", ["How do I confirm?", "I can't say yes", "not sure", "OK if it's free", "yes, my brother ordered it", "yes but evening", "yes?", "correct address is Flat 9", "ok let me think", "haan lekin shaam ko", "yes no", "I will confirm later", ""])
+@pytest.mark.parametrize("text", ["How do I confirm?", "I can't say yes", "not sure", "OK if it's free", "yes, my brother ordered it", "yes but evening", "yes?", "correct address is Flat 9", "ok let me think", "haan lekin shaam ko", "yes no", "I will confirm later", "", "yes but check with my wife", "haan lekin ruko", "yes tomorrow", "yes I want a discount", "yes I already paid", "yes let me ask", "haan cancel kar do", "yes who are you", "correct pincode is 560038", "yes you idiots", "sure, after I check"])
 def test_never_a_yes(text):
     assert not nlu.is_yes(text)
 

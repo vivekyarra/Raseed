@@ -265,10 +265,13 @@ def ingest_ndr_page(
     if not first.ok or not isinstance(first.data, dict):
         return {"ok": False, "error": first.error_text()[:160], "created": 0}
     total = int(first.data.get("total") or 0)
-    page = max(1, min(-(-total // per_page), 2000))
+    last_page = max(1, min(-(-total // per_page), 2000))
     created = seen = skipped = pages = 0
     errors: list[str] = []
-    while page >= 1 and pages < max_pages and created < max_new:
+    for step in range(max_pages):
+        page = last_page - step
+        if page < 1 or created >= max_new:
+            break
         res = first if page == 1 else client.get_ndr_page("open", page=page, per_page=per_page)
         pages += 1
         if not res.ok or not isinstance(res.data, dict):
@@ -282,7 +285,6 @@ def ingest_ndr_page(
                 skipped += 1
             elif _open_case_from_ndr(db, client, ndr, mode=mode, tenant_id=client.tenant_id, source=source) is not None:
                 created += 1
-        page -= 1
     db.commit()
     return {"ok": not errors, "open_in_tms": total, "pages": pages, "seen": seen, "created": created, "skipped": skipped, "errors": errors}
 
