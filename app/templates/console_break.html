@@ -1,0 +1,140 @@
+{% extends "console_base.html" %}
+{% block title %}Break switch · Raseed{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="kicker">Break it yourself · TMS fault switch</div>
+    <h1>Break the TMS once. Watch the desk stay honest.</h1>
+    <div class="sub">Arm the switch, then trigger one eligible write (a customer confirms a re-book, a correction is sent, or a message is sent from the chat page). The switch fires <b>once</b> and disarms itself, exactly like a dropped mobile connection at the courier’s end.</div>
+  </div>
+  {% if armed %}
+  <div class="btn-row">
+    <span class="chip chip-attention">ARMED · next write gets “{{ break_mode }}”</span>
+    {% if not read_only %}<button class="btn" type="button" id="btn-disarm">Disarm</button>{% endif %}
+  </div>
+  {% else %}
+  <span class="chip chip-neutral">not armed</span>
+  {% endif %}
+</div>
+
+{% if not switch_enabled %}
+<div class="warn-box" style="margin-bottom:.8rem"><b>The break switch is disabled on this deployment.</b> Set <span class="mono">ENABLE_BREAK_SWITCH=1</span> to arm it. The switch is an operator tool: when disabled, the env flag means even the delivery-desk login cannot arm a TMS fault.</div>
+{% endif %}
+{% if read_only %}
+<div class="warn-box" style="margin-bottom:.8rem"><b>Read-only demo login.</b> You can watch the switch and the recovery feed, but only the delivery-desk login can arm or disarm it.</div>
+{% endif %}
+
+<div class="break-grid" style="margin-bottom:.9rem">
+  <div class="break-option {{ 'armed' if armed and break_mode == 'drop_reply' else '' }}">
+    <div class="row between"><h3>Drop the reply</h3>{% if armed and break_mode == 'drop_reply' %}<span class="chip chip-broken">armed</span>{% endif %}</div>
+    <p>The TMS <b>does the work</b> (it may book the re-attempt) but the response never reaches Raseed — the connection drops mid-write. Raseed must not book again blindly: it reads the shipment first and only then retries with the <b>same</b> idempotency key.</p>
+    <div class="small muted" style="margin-bottom:.5rem">What to watch: write state <span class="mono">unknown</span> → read-back finds the change → state <span class="mono">verified</span>, exactly one booking in the TMS timeline.</div>
+    <button class="btn btn-danger btn-sm arm-btn" type="button" data-mode="drop_reply" data-label="Drop the reply mid-write" {% if read_only or not switch_enabled %}disabled{% endif %}>Arm “drop_reply”</button>
+  </div>
+  <div class="break-option {{ 'armed' if armed and break_mode == 'fail_503' else '' }}">
+    <div class="row between"><h3>The TMS fails 503</h3>{% if armed and break_mode == 'fail_503' %}<span class="chip chip-broken">armed</span>{% endif %}</div>
+    <p>The TMS answers <span class="mono">503 Service Unavailable</span> without doing the work. Raseed must read the shipment (no change), then retry with the <b>same</b> key, and only say “booked” after a read-back shows the booking. A 503 is never treated as failure without checking.</p>
+    <div class="small muted" style="margin-bottom:.5rem">What to watch: <span class="mono">write_unknown</span> → recovery reads TMS → retry same key → verified read-back.</div>
+    <button class="btn btn-danger btn-sm arm-btn" type="button" data-mode="fail_503" data-label="Fail the next write with 503" {% if read_only or not switch_enabled %}disabled{% endif %}>Arm “fail_503”</button>
+  </div>
+  <div class="break-option {{ 'armed' if armed and break_mode == 'stale_200' else '' }}">
+    <div class="row between"><h3>Stale “200 OK”</h3>{% if armed and break_mode == 'stale_200' %}<span class="chip chip-broken">armed</span>{% endif %}</div>
+    <p>The TMS answers <span class="mono">200 OK</span> but <b>changes nothing</b> (a lying or stale success). An agent that trusts the 2xx would tell the customer “booked” — wrong. Raseed’s independent read-back sees no change and refuses to call it booked.</p>
+    <div class="small muted" style="margin-bottom:.5rem">What to watch: 2xx logged, read-back mismatch → write marked <span class="mono">unknown</span>, not booked; the receipt stays honest and the alert fires.</div>
+    <button class="btn btn-danger btn-sm arm-btn" type="button" data-mode="stale_200" data-label="Return a stale 200 without doing anything" {% if read_only or not switch_enabled %}disabled{% endif %}>Arm “stale_200”</button>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>Watch it work</h2><span class="small muted">latest write events across all cases</span></div>
+    <div class="event-feed" id="break-feed">
+      {% for e in recent %}
+      <div class="event-item {{ 'unknown' if 'unknown' in e.type else ('verified' if 'verified' in e.type else '') }}">
+        <span class="typ">{{ e.type }}</span>
+        <span>
+          {{ e.summary }}
+          {% if e.awb %}<div class="tiny muted"><span class="mono">{{ e.awb }}</span>{% if e.case_id %} · <a href="/console/cases/{{ e.case_id }}">open case →</a>{% endif %}</div>{% endif %}
+        </span>
+        <span class="muted tiny nowrap">{{ e.at|fmt_dt(seconds=true) }}</span>
+      </div>
+      {% else %}
+      <div class="empty"><strong>No write events yet.</strong>Arm a mode, then trigger a write on one of the open cases on the right.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="panel-head"><h2>Cases waiting for a write</h2><span class="small muted">open cases in ops + pilot</span></div>
+      {% if wait_cases %}
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Parcel</th><th>Customer</th><th>State</th><th></th></tr></thead>
+          <tbody>
+          {% for c in wait_cases %}
+          <tr>
+            <td><div class="mono small">{{ c.awb }}</div><div class="tiny muted">{{ c.brand }} · {{ c.reason_code.replace('_', ' ').title() if c.reason_code else '—' }}</div></td>
+            <td class="small">{{ c.customer_name_masked }}<div class="muted">{{ c.customer_phone_masked }}</div></td>
+            <td><span class="chip chip-{{ c.state_class }}">{{ c.state_label }}</span></td>
+            <td><a class="btn btn-sm" href="/console/cases/{{ c.id }}">Open →</a></td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty"><strong>No open cases.</strong>Create one from <a href="/play">Try a chat</a> or the seed script, then come back.</div>
+      {% endif %}
+    </div>
+
+    <div class="panel panel-pad">
+      <h3>How to judge this in two minutes</h3>
+      <ol class="small" style="padding-left:1.2rem;margin:0">
+        <li>Arm one mode above. The badge turns red and says ARMED.</li>
+        <li>Open one of the waiting cases, open its <b>Customer chat ↗</b> in a new tab and reply as the customer (for example “kal shaam” then “haan sahi hai”).</li>
+        <li>Come back to this page (or the case). The feed shows the unknown write, then the recovery; the receipt shows the read-back that proves the booking — and the TMS timeline has <b>one</b> booking, not two.</li>
+        <li>Run <b>Recover open writes</b> from the case or the cron tick if the write is still unknown. Recovery always reads the shipment before retrying, and reuses the same key.</li>
+      </ol>
+      <p class="hint" style="margin-top:.6rem">The switch lives inside Raseed’s TMS client, not in the TMS: it only affects writes that go through Raseed. It never applies to <span class="mono">/opt-out</span>, so STOP always reaches the TMS.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}
+<script>
+(function () {
+  const R = window.Raseed;
+  R.qsa('.arm-btn').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      R.setBusy(b, true, 'Arming…');
+      const res = await R.api('POST', '/api/ops/break/arm', { mode: b.dataset.mode });
+      R.setBusy(b, false);
+      if (!res.ok) { R.toast(res.detail, 'err'); return; }
+      R.toast(res.data.message || 'Armed', 'ok');
+      setTimeout(function () { window.location.reload(); }, 500);
+    });
+  });
+  const disarm = document.getElementById('btn-disarm');
+  if (disarm) {
+    disarm.addEventListener('click', async function () {
+      R.setBusy(disarm, true, 'Disarming…');
+      const res = await R.api('POST', '/api/ops/break/disarm', {});
+      R.setBusy(disarm, false);
+      if (!res.ok) { R.toast(res.detail, 'err'); return; }
+      R.toast('Break switch disarmed', 'ok');
+      setTimeout(function () { window.location.reload(); }, 400);
+    });
+  }
+  // Refresh the feed every 5 seconds so the effect of a write shows up without a manual reload.
+  setInterval(async function () {
+    const res = await R.api('GET', '/api/ops/break/state');
+    if (!res.ok) { return; }
+    const d = res.data;
+    if (!!d.armed !== {{ 'true' if armed else 'false' }} || (d.armed && d.mode !== {{ break_mode|tojson }})) {
+      window.location.reload();
+    }
+  }, 5000);
+})();
+</script>
+{% endblock %}

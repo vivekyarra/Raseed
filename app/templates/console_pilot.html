@@ -1,0 +1,123 @@
+{% extends "console_base.html" %}
+{% block title %}Week-1 pilot · Raseed{% endblock %}
+{% block content %}
+{% set t = pilot.treatment %}
+{% set h = pilot.holdout %}
+<div class="page-head">
+  <div>
+    <div class="kicker">Week-1 pilot</div>
+    <h1>Treatment vs holdout, and the honest rupee sum</h1>
+    <div class="sub">A small, real pilot: contact most NDR cases, leave a holdout untouched, and compare. The target is to bring the RTO rate from {{ pilot.baseline_rto_rate|pct }} down to {{ pilot.target_rto_rate|pct }} — a {{ pilot.target_gap_pts }} point gap.</div>
+  </div>
+  <div class="btn-row no-print">
+    <a class="btn" href="/console?mode=pilot">Open the pilot queue</a>
+    <a class="btn" href="/console/metrics">All metrics</a>
+  </div>
+</div>
+
+<div class="stats" style="margin-bottom:.8rem">
+  <div class="stat"><div class="k">Pilot cases</div><div class="v">{{ t.counts.opened + h.counts.opened }}</div><div class="h">{{ t.counts.opened }} treatment · {{ h.counts.opened }} holdout</div></div>
+  <div class="stat accent"><div class="k">Verified rescues</div><div class="v">{{ t.counts.rescued }}</div><div class="h">of {{ t.counts.contacted }} contacted · only verified re-attempts</div></div>
+  <div class="stat"><div class="k">Effective RTO rate</div><div class="v">{% if pilot.effective_rto_rate is not none %}{{ pilot.effective_rto_rate|pct }}{% else %}—{% endif %}</div><div class="h">target ≤ {{ pilot.target_rto_rate|pct }} · baseline {{ pilot.baseline_rto_rate|pct }} · {% if pilot.target_met is none %}not enough decided yet{% elif pilot.target_met %}<span style="color:var(--ok);font-weight:650">target met</span>{% else %}<span style="color:var(--danger);font-weight:650">above target</span>{% endif %}</div></div>
+  <div class="stat"><div class="k">Avoided RTO cost</div><div class="v">{{ pilot.avoided_rto_cost_inr|inr }}</div><div class="h">{{ t.counts.rescued }} × {{ pilot.rto_cost_inr|inr }} per RTO</div></div>
+  <div class="stat"><div class="k">Net saved after costs</div><div class="v" style="color:{{ 'var(--ok)' if pilot.net_saved_inr >= 0 else 'var(--danger)' }}">{{ pilot.net_saved_inr|inr }}</div><div class="h">avoided − LLM {{ t.cost.llm_cost_inr|inr }} − ops {{ t.cost.ops_cost_inr|inr }}</div></div>
+  <div class="stat"><div class="k">Cost per rescue</div><div class="v">{% if pilot.cost_per_rescue_inr is not none %}{{ pilot.cost_per_rescue_inr|inr }}{% else %}—{% endif %}</div><div class="h">cap ₹10 · {{ 'within' if t.cost.within_cost_limit else ('over' if t.cost.within_cost_limit is sameas false else 'n/a') }}</div></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>Treatment vs holdout</h2><span class="small muted">eval conversations excluded</span></div>
+    <div class="panel-pad">
+      <div class="funnel" style="margin-bottom:.9rem">
+        <div class="funnel-row"><span>Opened</span><div class="funnel-bar"><span style="width:100%"></span></div><span class="num">{{ t.counts.opened }}</span></div>
+        <div class="funnel-row"><span>Contacted</span><div class="funnel-bar"><span style="width:{{ (100 * t.counts.contacted / t.counts.opened)|round(1) if t.counts.opened else 0 }}%"></span></div><span class="num">{{ t.counts.contacted }}</span></div>
+        <div class="funnel-row"><span>Replied</span><div class="funnel-bar alt"><span style="width:{{ (100 * t.counts.replied / t.counts.opened)|round(1) if t.counts.opened else 0 }}%"></span></div><span class="num">{{ t.counts.replied }}</span></div>
+        <div class="funnel-row"><span>Agreed</span><div class="funnel-bar alt"><span style="width:{{ (100 * t.counts.agreed / t.counts.opened)|round(1) if t.counts.opened else 0 }}%"></span></div><span class="num">{{ t.counts.agreed }}</span></div>
+        <div class="funnel-row"><span>Booked = rescued</span><div class="funnel-bar"><span style="width:{{ (100 * t.counts.rescued / t.counts.opened)|round(1) if t.counts.opened else 0 }}%"></span></div><span class="num">{{ t.counts.rescued }}</span></div>
+        <div class="funnel-row"><span>RTO confirmed</span><div class="funnel-bar danger"><span style="width:{{ (100 * t.counts.rto_confirmed / t.counts.opened)|round(1) if t.counts.opened else 0 }}%"></span></div><span class="num">{{ t.counts.rto_confirmed }}</span></div>
+        <div class="funnel-row"><span>Opted out</span><div class="funnel-bar danger"><span style="width:{{ (100 * t.counts.opted_out / t.counts.opened)|round(1) if t.counts.opened else 0 }}%"></span></div><span class="num">{{ t.counts.opted_out }}</span></div>
+        <div class="funnel-row"><span>Needs a human</span><div class="funnel-bar alt"><span style="width:{{ (100 * t.counts.needs_human / t.counts.opened)|round(1) if t.counts.opened else 0 }}%"></span></div><span class="num">{{ t.counts.needs_human }}</span></div>
+        <div class="funnel-row"><span>Fixed, not booked</span><div class="funnel-bar alt"><span style="width:{{ (100 * t.counts.fixed_not_booked / t.counts.opened)|round(1) if t.counts.opened else 0 }}%"></span></div><span class="num">{{ t.counts.fixed_not_booked }}</span></div>
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Measure</th><th class="num">Treatment</th><th class="num">Holdout</th></tr></thead>
+          <tbody>
+            <tr><td>Opened</td><td class="num">{{ t.counts.opened }}</td><td class="num">{{ h.counts.opened }}</td></tr>
+            <tr><td>Contacted</td><td class="num">{{ t.counts.contacted }}</td><td class="num">{{ h.counts.contacted }}</td></tr>
+            <tr><td>Replied</td><td class="num">{{ t.counts.replied }}</td><td class="num">{{ h.counts.replied }}</td></tr>
+            <tr><td>Verified rescues (booked)</td><td class="num">{{ t.counts.rescued }}</td><td class="num">{{ h.counts.rescued }}</td></tr>
+            <tr><td>RTO confirmed by us</td><td class="num">{{ t.counts.rto_confirmed }}</td><td class="num">{{ h.counts.rto_confirmed }}</td></tr>
+            <tr><td>Opted out</td><td class="num">{{ t.counts.opted_out }}</td><td class="num">{{ h.counts.opted_out }}</td></tr>
+            <tr><td>Needs a human</td><td class="num">{{ t.counts.needs_human }}</td><td class="num">{{ h.counts.needs_human }}</td></tr>
+            <tr><td>Rescue rate (of contacted)</td><td class="num">{{ t.rates.rescue_rate_contacted|pct }}</td><td class="num">{{ h.rates.rescue_rate_contacted|pct }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint" style="margin-top:.6rem">{{ pilot.holdout_note }}</p>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="panel panel-pad">
+      <h2 style="font-size:1rem">RTO rate against the target</h2>
+      {% set er = pilot.effective_rto_rate %}
+      {% if er is not none %}
+      <div class="pilot-target" style="margin:1.1rem 0 .5rem">
+        <div class="fill" style="width:{{ [100, (er * 100 / (pilot.baseline_rto_rate * 1.35))]|min|round(1) }}%"></div>
+        <div class="base-mark" style="left:{{ (100 / 1.35)|round(1) }}%" title="baseline {{ pilot.baseline_rto_rate|pct }}"></div>
+        <div class="target-mark" style="left:{{ ((pilot.target_rto_rate / (pilot.baseline_rto_rate * 1.35)) * 100)|round(1) }}%" title="target {{ pilot.target_rto_rate|pct }}"></div>
+      </div>
+      <div class="row small muted" style="justify-content:space-between">
+        <span>0%</span>
+        <span><span class="dot" style="color:var(--muted)"></span> baseline {{ pilot.baseline_rto_rate|pct }} · <span class="dot" style="color:var(--danger)"></span> target {{ pilot.target_rto_rate|pct }}</span>
+      </div>
+      <p class="small" style="margin-top:.7rem"><b>Observed effective RTO rate: {{ er|pct }}</b> — {{ pilot.effective_rto_rate_note }}. {{ t.counts.rto_confirmed }} confirmed RTO ÷ ({{ t.counts.rescued }} rescued + {{ t.counts.rto_confirmed }} RTO).</p>
+      {% else %}
+      <p class="small muted" style="margin-top:.6rem">No decided treatment cases yet. The rate appears when at least one pilot case is either rescued (verified re-attempt) or RTO-confirmed.</p>
+      {% endif %}
+      <p class="hint">The bar is drawn from 0% to {{ (pilot.baseline_rto_rate * 1.35 * 100)|round(1) }}%. The grey line is the {{ pilot.baseline_rto_rate|pct }} baseline; the red line is the {{ pilot.target_rto_rate|pct }} target.</p>
+    </div>
+
+    <div class="panel panel-pad">
+      <h2 style="font-size:1rem">How the rupee number is built</h2>
+      <table class="kv" style="margin-top:.4rem">
+        <tr><th>Verified rescues × cost of an RTO</th><td>{{ t.counts.rescued }} × {{ pilot.rto_cost_inr|inr }} = <b>{{ pilot.avoided_rto_cost_inr|inr }}</b></td></tr>
+        <tr><th>Less LLM tokens (real usage)</th><td>−{{ t.cost.llm_cost_inr|inr }} <span class="muted small">({{ t.cost.llm_calls }} calls, {{ t.cost.llm_input_tokens }} in / {{ t.cost.llm_output_tokens }} out, {{ t.cost.llm_provider }})</span></td></tr>
+        <tr><th>Less human queue contact cost</th><td>−{{ t.cost.ops_cost_inr|inr }} <span class="muted small">({{ t.counts.contacted }} contacted × ₹{{ settings.ops_cost_per_contact_inr }})</span></td></tr>
+        <tr><th>Net saved</th><td><b style="color:{{ 'var(--ok)' if pilot.net_saved_inr >= 0 else 'var(--danger)' }}">{{ pilot.net_saved_inr|inr }}</b></td></tr>
+      </table>
+      <p class="hint" style="margin-top:.6rem">Only a verified re-attempt counts as a rescue. Address-only and prepaid fixes are reported as “fixed, not booked” and add ₹0 here. Delivery is <b>not measurable in sandbox</b>; we do not show a delivery number we cannot observe. A holdout at baseline {{ pilot.baseline_rto_rate|pct }} would be expected to produce about {{ pilot.holdout_expected_rto_at_baseline }} RTOs across {{ h.counts.opened }} holdout shipments.</p>
+    </div>
+  </div>
+</div>
+
+<div class="panel" style="margin-top:.9rem">
+  <div class="panel-head"><h2>Day by day</h2><span class="small muted">treatment cases only · created date (UTC)</span></div>
+  {% if pilot.daily %}
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Day</th><th class="num">Opened</th><th class="num">Contacted</th><th class="num">Rescued</th><th class="num">RTO</th><th class="num">Opted out</th><th>Rescue rate</th></tr></thead>
+      <tbody>
+      {% for d in pilot.daily %}
+      <tr>
+        <td class="mono">{{ d.date }}</td>
+        <td class="num">{{ d.opened }}</td>
+        <td class="num">{{ d.contacted }}</td>
+        <td class="num">{{ d.rescued }}</td>
+        <td class="num">{{ d.rto }}</td>
+        <td class="num">{{ d.opted_out }}</td>
+        <td style="min-width:140px">
+          <div class="funnel-bar" style="height:8px"><span style="width:{{ (100 * d.rescued / d.opened)|round(1) if d.opened else 0 }}%;background:var(--ok)"></span></div>
+          <span class="tiny muted">{{ (d.rescued / d.opened)|pct if d.opened else '—' }}</span>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><strong>The pilot queue is empty.</strong>Seed a pilot (<span class="mono">python -m scripts.seed_demo</span> does it locally) or poll with mode=pilot from the cron tick.</div>
+  {% endif %}
+</div>
+{% endblock %}

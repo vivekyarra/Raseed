@@ -1,0 +1,109 @@
+{% extends "console_base.html" %}
+{% block title %}Runs &amp; settings · Raseed{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="kicker">Runs &amp; settings</div>
+    <h1>What is wired up, and how to run it</h1>
+    <div class="sub">No always-on worker: background work happens when a request needs it, or when the scheduled tick calls <span class="mono">POST /api/cron/tick</span>. This page shows what this deployment has configured (never secrets).</div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:.9rem">
+  <div class="panel panel-pad">
+    <h2 style="font-size:1rem">Wiring on this deployment</h2>
+    <table class="kv" style="margin-top:.5rem">
+      <tr><th>TMS base URL</th><td class="mono small">{{ tms_base_url }}</td></tr>
+      <tr><th>TMS API key</th><td>{% if tms_ready %}<span class="chip chip-ok">configured</span> <span class="small muted">{{ key_source }} · tenant <span class="mono">{{ tenant_id }}</span></span>{% else %}<span class="chip chip-broken">not configured</span> <span class="small muted">set TMS_API_KEY</span>{% endif %}</td></tr>
+      <tr><th>Database</th><td>{% if settings.database_backend == 'postgresql' %}<span class="chip chip-ok">PostgreSQL</span>{% else %}<span class="chip chip-neutral">SQLite local file</span>{% endif %} <span class="small muted">DATABASE_URL switches to Postgres</span></td></tr>
+      <tr><th>Eval routes</th><td>{% if eval_enabled %}<span class="chip chip-ok">enabled</span> <span class="small muted">EVAL_ENABLED=1</span>{% else %}<span class="chip chip-neutral">disabled → 404</span> <span class="small muted">set EVAL_ENABLED=1 on the eval deployment</span>{% endif %}</td></tr>
+      <tr><th>LLM reader (optional)</th><td>{{ llm_provider }} <span class="small muted">rules always run first; the model only reads masked text</span></td></tr>
+      <tr><th>Break switch</th><td>{% if breaks %}<span class="chip chip-ok">enabled</span>{% else %}<span class="chip chip-neutral">disabled</span> <span class="small muted">ENABLE_BREAK_SWITCH=1</span>{% endif %} · <a href="/console/break">open it</a></td></tr>
+      <tr><th>Sandbox parcels</th><td>{% if sandbox_ready %}<span class="chip chip-ok">enabled</span> <span class="small muted">/play and console can create sandbox NDRs</span>{% else %}<span class="chip chip-neutral">unavailable</span> <span class="small muted">needs a TMS key</span>{% endif %}</td></tr>
+      <tr><th>Twilio calls</th><td>{% if twilio_configured %}<span class="chip chip-ok">configured</span> <span class="small muted">console can ring a real phone; webhooks live at /twilio/voice/&lt;token&gt;</span>{% else %}<span class="chip chip-neutral">not configured</span> <span class="small muted">browser call page works without Twilio</span>{% endif %}</td></tr>
+      <tr><th>Cron / webhook secret</th><td>{% if settings.cron_secret %}<span class="chip chip-ok">set</span> <span class="small muted">sent as x-cron-secret or x-webhook-secret</span>{% else %}<span class="chip chip-neutral">not set</span> <span class="small muted">tick &amp; webhook return 401 until set</span>{% endif %}</td></tr>
+      <tr><th>Public base URL</th><td class="mono small">{{ settings.public_base_url }}</td></tr>
+    </table>
+  </div>
+
+  <div class="stack">
+    <div class="panel">
+      <div class="panel-head"><h2>Scheduled tick</h2><span class="small muted">idempotent · safe to call often</span></div>
+      <div class="panel-pad">
+        {% if cron and cron.last_run %}
+        <table class="kv">
+          <tr><th>Last tick</th><td>{{ cron.last_run|fmt_dt }}</td></tr>
+          <tr><th>Mode</th><td>{{ cron.last_summary.mode or '—' }}</td></tr>
+          {% if cron.last_summary.recovered is defined %}<tr><th>Recovery</th><td class="small mono">{{ cron.last_summary.recovered }}</td></tr>{% endif %}
+          {% if cron.last_summary.followups is defined %}<tr><th>Reminders / handoffs</th><td class="small mono">{{ cron.last_summary.followups }}</td></tr>{% endif %}
+          {% if cron.last_summary.poll is defined %}<tr><th>Feed poll</th><td class="small mono">{{ cron.last_summary.poll }}</td></tr>{% endif %}
+        </table>
+        {% else %}
+        <p class="small muted">No tick has run yet.</p>
+        {% endif %}
+        <p class="hint" style="margin-top:.5rem">The tick does three things, in order: <b>recovery</b> (unfinished writes: read the TMS first, then retry the same key), <b>reminders</b> (one reminder after 30 minutes, then hand to a human at 60; never in quiet hours 8 pm–9 am IST, never after STOP), and optionally <b>poll</b> the TMS NDR feed for new cases.</p>
+        {% if not read_only %}
+        <div class="btn-row" style="margin-top:.6rem">
+          <button class="btn btn-primary" type="button" id="btn-tick-now">Run tick now (with poll)</button>
+          <button class="btn" type="button" id="btn-audit-now">Run auditor (40)</button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="panel panel-pad">
+      <h2 style="font-size:1rem">Endpoints a scheduler or the TMS can call</h2>
+      <table class="kv" style="margin-top:.4rem">
+        <tr><th class="mono small">POST /api/cron/tick</th><td class="small">Header <span class="mono">x-cron-secret</span>. Optional JSON <span class="mono">{"poll":true,"recover":true,"followups":true,"mode":"ops"}</span>. Returns a summary.</td></tr>
+        <tr><th class="mono small">POST /api/webhook/tms</th><td class="small">Header <span class="mono">x-webhook-secret</span> or <span class="mono">?secret=</span>. Accepts one NDR event object or <span class="mono">{"events":[...]}</span>.</td></tr>
+        <tr><th class="mono small">POST /twilio/voice/&lt;token&gt;</th><td class="small">Twilio voice webhook (speech gather). Checked with <span class="mono">X-Twilio-Signature</span> when a Twilio auth token is set.</td></tr>
+        <tr><th class="mono small">GET /health</th><td class="small">DB reachable, wiring summary — no secrets.</td></tr>
+      </table>
+      <p class="hint" style="margin-top:.5rem">A GitHub Actions schedule calls the tick every 10 minutes (<span class="mono">.github/workflows/tick.yml</span>). GitHub can run it late, so check “Last tick” above.</p>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h2>Run the whole thing locally</h2><span class="small muted">Python 3.11 · one venv</span></div>
+  <div class="panel-pad">
+    <pre class="mono small" style="background:var(--panel-2);border:1px solid var(--line-2);border-radius:5px;padding:.7rem .8rem;white-space:pre-wrap;margin:0">python -m venv .venv
+.venv\Scripts\activate            # Windows
+pip install -r requirements.txt
+
+# one command: starts the fake TMS + the app, migrates, seeds the desk
+python -m scripts.run_demo
+#   → app on http://127.0.0.1:8000 · desk login desk / raseed-demo
+#   → "Enter as a judge" on /login needs no password
+
+# real sandbox tenant instead of the fake TMS
+set TMS_API_KEY=...               # your sandbox API key
+python -m scripts.seed_demo       # seeds genuine ops + pilot cases against it</pre>
+    <p class="hint" style="margin-top:.6rem">Demo credentials come from env (<span class="mono">OPS_USERNAME</span>, <span class="mono">OPS_PASSWORD</span>, <span class="mono">DEMO_USERNAME</span>, <span class="mono">DEMO_PASSWORD</span>). Change them for any public deployment. The eval routes are off unless <span class="mono">EVAL_ENABLED=1</span>.</p>
+  </div>
+</div>
+{% endblock %}
+{% block page_scripts %}
+<script>
+(function () {
+  const R = window.Raseed;
+  const tick = document.getElementById('btn-tick-now');
+  if (tick) tick.addEventListener('click', async function () {
+    R.setBusy(tick, true, 'Running tick…');
+    const res = await R.api('POST', '/api/ops/cron/tick', { poll: true, recover: true, followups: true, mode: 'ops' });
+    R.setBusy(tick, false);
+    if (!res.ok) { R.toast(res.detail, 'err'); return; }
+    R.toast('Tick done: poll, recovery and reminders ran.', 'ok');
+    setTimeout(function () { window.location.reload(); }, 700);
+  });
+  const audit = document.getElementById('btn-audit-now');
+  if (audit) audit.addEventListener('click', async function () {
+    R.setBusy(audit, true, 'Auditing…');
+    const res = await R.api('POST', '/api/ops/audits/run', { limit: 40 });
+    R.setBusy(audit, false);
+    if (!res.ok) { R.toast(res.detail, 'err'); return; }
+    R.toast('Auditor: ' + res.data.checked + ' checked · ' + res.data.open + ' open', 'ok');
+    setTimeout(function () { window.location.reload(); }, 700);
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+name: Scheduled tick
+# The free host has no background worker. This finishes interrupted writes, sends due reminders and
+# polls the NDR feed. GitHub can run it late, so the console shows when it last ran.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  tick:
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS --max-time 150 -X POST "$APP_URL/api/cron/tick" -H "x-cron-secret: $CRON_SECRET" -H "content-type: application/json" -d '{}' -o /dev/null -w "%{http_code}\n"
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}

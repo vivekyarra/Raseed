@@ -1,0 +1,73 @@
+{% extends "console_base.html" %}
+{% block title %}Brand book · Raseed{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="kicker">Brand book</div>
+    <h1>{{ brand_count }} brands, one desk, per-brand rules</h1>
+    <div class="sub">Each brand sets its own tone, languages, allowed actions, quiet hours and limits. The agent checks the brand config before it offers or writes anything — a restricted brand cannot be talked into an action it does not allow.</div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:.9rem">
+  <div class="feature">
+    <div class="n">POLICY ENFORCEMENT</div>
+    <h3>Rules are enforced in code, not in the prompt</h3>
+    <p>If an action is not in a brand’s allowed list, the agent never offers it and the outbox refuses to send it. If a language is not enabled for the brand, the agent falls back to one that is (English) and never speaks the disabled one.</p>
+  </div>
+  <div class="feature" style="border-color:#e3b5ad;background:#fdf6f4">
+    <div class="n" style="color:var(--danger)">DEMO KIOSK · PROOF OF ENFORCEMENT</div>
+    <h3>A deliberately restricted brand</h3>
+    <p>“Demo Kiosk” allows only re-attempt, RTO and opt-out, and only English and Hindi. The other ten are real parcel brands from the brief and allow all five actions in all four languages. Try a Demo Kiosk case in the playground or a correction: the blocked actions are refused with a policy error.</p>
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom:.9rem">
+  <div class="panel-head"><h2>Capability matrix</h2><span class="small muted">✓ allowed · — blocked by brand policy</span></div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Brand</th>
+          <th class="center">Re-attempt</th><th class="center">Address update</th><th class="center">Prepaid link</th><th class="center">RTO</th><th class="center">Opt-out</th>
+          <th class="center">English</th><th class="center">Hinglish</th><th class="center">हिंदी</th><th class="center">தமிழ்</th>
+          <th>Restricted?</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for r in matrix %}
+      <tr>
+        <td><b>{{ r.brand }}</b></td>
+        {% for k in ['reattempt', 'address_update', 'prepaid', 'rto', 'opt_out', 'en', 'hinglish', 'hi', 'ta'] %}
+        <td class="center">{% if r[k] %}<span style="color:var(--ok);font-weight:700">✓</span>{% else %}<span style="color:var(--danger);font-weight:700">—</span>{% endif %}</td>
+        {% endfor %}
+        <td>{% if r.brand == 'Demo Kiosk' %}<span class="chip chip-broken">restricted on purpose</span>{% else %}<span class="chip chip-neutral">full</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  {% for r in rows %}
+  <div class="panel panel-pad">
+    <div class="row between" style="align-items:flex-start">
+      <div>
+        <h3 style="margin:0">{{ r.name }}</h3>
+        <div class="small muted">{{ r.signature }}</div>
+      </div>
+      {% if r.restricted %}<span class="chip chip-broken">restricted</span>{% else %}<span class="chip chip-ok">all actions</span>{% endif %}
+    </div>
+    <table class="kv" style="margin-top:.5rem">
+      <tr><th>Tone</th><td>{{ r.tone }}</td></tr>
+      <tr><th>Languages</th><td>{{ r.languages|join(', ') }}</td></tr>
+      <tr><th>Allowed actions</th><td>{% for a in r.allowed_actions %}<span class="outbox-pill">{{ a }}</span> {% endfor %}</td></tr>
+      <tr><th>Quiet hours</th><td>{{ r.quiet }}</td></tr>
+      <tr><th>High-value threshold</th><td>{% if r.high_value_threshold %}₹{{ r.high_value_threshold }} <span class="muted small">(above it, a human is asked)</span>{% else %}—{% endif %}</td></tr>
+      <tr><th>Max re-attempts</th><td>{{ r.max_reattempts }}</td></tr>
+    </table>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

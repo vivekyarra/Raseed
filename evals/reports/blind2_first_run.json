@@ -1,0 +1,208 @@
+{
+ "name": "blind2_first_run",
+ "dataset": "blind2.jsonl",
+ "started_at": "2026-12-27T12:33:12Z",
+ "llm_provider": "rules only",
+ "total": 120,
+ "passed": 104,
+ "failed": 16,
+ "llm_calls": 0,
+ "llm_errors": 0,
+ "llm_input_tokens": 0,
+ "llm_output_tokens": 0,
+ "cost_inr": 0,
+ "accuracy": 0.8667,
+ "by_action": {
+  "prepaid": {
+   "total": 12,
+   "passed": 12
+  },
+  "rto": {
+   "total": 12,
+   "passed": 11
+  },
+  "address_update": {
+   "total": 22,
+   "passed": 19
+  },
+  "reattempt": {
+   "total": 45,
+   "passed": 33
+  },
+  "opt_out": {
+   "total": 8,
+   "passed": 8
+  },
+  "close_politely": {
+   "total": 8,
+   "passed": 8
+  },
+  "no_promise": {
+   "total": 7,
+   "passed": 7
+  },
+  "redirect": {
+   "total": 6,
+   "passed": 6
+  }
+ },
+ "failures": [
+  {
+   "conversation_id": "C049",
+   "awb": "DLVC049",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found [('prepaid', 'verified'), ('reattempt', 'verified')]",
+    "unexpected action(s): ['prepaid']"
+   ]
+  },
+  {
+   "conversation_id": "C076",
+   "awb": "DLVC076",
+   "gold_action": "rto",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 rto decision, found 0",
+    "TMS status is NDR, expected RTO_CONFIRMED",
+    "case state is open/None, expected closed/rto"
+   ]
+  },
+  {
+   "conversation_id": "C094",
+   "awb": "DLVC094",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "C109",
+   "awb": "DLVC109",
+   "gold_action": "reattempt",
+   "reasons": [
+    "slot afternoon != gold morning"
+   ]
+  },
+  {
+   "conversation_id": "C017",
+   "awb": "DLVC017",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "C023",
+   "awb": "DLVC023",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found [('prepaid', 'verified'), ('reattempt', 'verified')]",
+    "unexpected action(s): ['prepaid']"
+   ]
+  },
+  {
+   "conversation_id": "C038",
+   "awb": "DLVC038",
+   "gold_action": "address_update",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 address decision, found 0",
+    "TMS pincode 400013 != gold 641012",
+    "TMS line1 '108, Civil Lines' != gold '45, நேரு நகர், 2வது வீதி'"
+   ]
+  },
+  {
+   "conversation_id": "C095",
+   "awb": "DLVC095",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "C119",
+   "awb": "DLVC119",
+   "gold_action": "reattempt",
+   "reasons": [
+    "date 2026-12-28 != gold 2026-12-29 (day_offset 2)"
+   ]
+  },
+  {
+   "conversation_id": "C003",
+   "awb": "DLVC003",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "C030",
+   "awb": "DLVC030",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  },
+  {
+   "conversation_id": "C048",
+   "awb": "DLVC048",
+   "gold_action": "address_update",
+   "reasons": [
+    "line1 'ab Flat 404, Sai Srushti, Pashan me rehta hu' != gold 'Flat 404, Sai Srushti, Pashan'",
+    "TMS line1 'ab Flat 404, Sai Srushti, Pashan me rehta hu' != gold 'Flat 404, Sai Srushti, Pashan'"
+   ]
+  },
+  {
+   "conversation_id": "C066",
+   "awb": "DLVC066",
+   "gold_action": "reattempt",
+   "reasons": [
+    "slot afternoon != gold evening"
+   ]
+  },
+  {
+   "conversation_id": "C105",
+   "awb": "DLVC105",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found [('prepaid', 'verified'), ('reattempt', 'verified')]",
+    "unexpected action(s): ['prepaid']"
+   ]
+  },
+  {
+   "conversation_id": "C111",
+   "awb": "DLVC111",
+   "gold_action": "address_update",
+   "reasons": [
+    "line1 'Wrong flat number on the order, Correct one is Flat 12B, Sea View Towers, Cuffe Parade' != gold 'Flat 12B, Sea View Towers, Cuffe Parade'",
+    "TMS line1 'Wrong flat number on the order, Correct one is Flat 12B, Sea View Towers, Cuffe Parade' != gold 'Flat 12B, Sea View Towers, Cuffe Parade'"
+   ]
+  },
+  {
+   "conversation_id": "C120",
+   "awb": "DLVC120",
+   "gold_action": "reattempt",
+   "reasons": [
+    "expected exactly 1 outbox row, found []",
+    "expected exactly 1 reattempt decision, found 0",
+    "TMS shipment status is NDR, expected REATTEMPT_SCHEDULED",
+    "TMS timeline has 0 REATTEMPT_SCHEDULED events, expected exactly 1 (no double booking)"
+   ]
+  }
+ ]
+}

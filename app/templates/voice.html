@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Call {{ brand.name }} delivery help · Raseed{% endblock %}
+{% block body %}
+<div class="voice-wrap">
+  <div class="row" style="justify-content:space-between">
+    <a href="/chat/{{ token }}" class="small">← Back to text chat</a>
+    <span class="chip chip-neutral">{{ language_name }} voice call</span>
+  </div>
+  <div class="kicker" style="margin-top:1rem">{{ brand.name }} delivery help</div>
+  <h1 style="font-size:1.5rem">{{ brand.signature or 'Team ' ~ brand.name }}</h1>
+  <p class="small muted">Parcel {{ case.awb }} · browser voice call in {{ language_name }}. No app, no phone number needed.</p>
+
+  <div class="voice-orb" id="orb" aria-hidden="true">☎</div>
+  <div class="voice-status" id="voice-status">Press “Start call” and the desk will speak first.</div>
+
+  <div class="btn-row" style="justify-content:center;margin-top:.8rem">
+    <button class="btn btn-primary btn-lg" id="start-call" type="button">Start call</button>
+    <button class="btn" id="end-call" type="button" disabled>End call</button>
+  </div>
+  <p class="tiny muted" id="voice-support" style="margin-top:.6rem">Uses your browser’s speech recognition and speech synthesis. If the microphone is unavailable, type below — it is the same conversation.</p>
+
+  <div class="voice-transcript" id="voice-transcript"></div>
+
+  <form class="chat-input" id="voice-form" style="margin-top:.8rem;border:1px solid var(--line);border-radius:8px" autocomplete="off">
+    <input type="text" id="voice-text" aria-label="Type instead of speaking" placeholder="Or type what you would say…" maxlength="2000">
+    <button class="btn btn-primary" type="submit">Say</button>
+  </form>
+
+  {% if twilio_configured %}
+  <p class="tiny muted">Twilio is configured on this deployment: the delivery desk can also ring a real phone from the console.</p>
+  {% else %}
+  <p class="tiny muted">Twilio is not configured here, so calls stay in the browser. The Twilio webhook code is included for a real phone number.</p>
+  {% endif %}
+</div>
+<div id="toasts" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  window.RASEED_VOICE = { token: {{ token|tojson }}, language: {{ case.language|tojson }}, brand: {{ brand.name|tojson }} };
+</script>
+<script src="/static/voice.js"></script>
+{% endblock %}

@@ -1,0 +1,64 @@
+{
+ "name": "sample_conversations",
+ "dataset": "samples.jsonl",
+ "total": 300,
+ "started_at": "2026-12-27T12:46:38Z",
+ "llm_provider": "rules only",
+ "failures": [],
+ "by_action": {
+  "address_update": {
+   "total": 55,
+   "passed": 55
+  },
+  "reattempt": {
+   "total": 97,
+   "passed": 97
+  },
+  "no_reply": {
+   "total": 21,
+   "passed": 21
+  },
+  "rto": {
+   "total": 26,
+   "passed": 26
+  },
+  "opt_out": {
+   "total": 15,
+   "passed": 15
+  },
+  "close_politely": {
+   "total": 20,
+   "passed": 20
+  },
+  "prepaid": {
+   "total": 31,
+   "passed": 31
+  },
+  "redirect": {
+   "total": 18,
+   "passed": 18
+  },
+  "no_promise": {
+   "total": 17,
+   "passed": 17
+  }
+ },
+ "passed": 300,
+ "failed": 0,
+ "accuracy": 1.0,
+ "cost_inr": 0.0,
+ "llm_calls": 0,
+ "llm_errors": 0,
+ "llm_input_tokens": 0,
+ "llm_output_tokens": 0,
+ "cost_per_conversation_inr": 0.0,
+ "outbox_source_mix": {
+  "rule": 224,
+  "llm": 0,
+  "correction": 0,
+  "other": 0
+ },
+ "duration_seconds": 38.8,
+ "tenant_id": "fakec575cc04",
+ "notes": "300/300 (100.0%) · 39s · provider=rules only · llm_calls=0 (0 errors) · tokens=0 in/0 out · cost=₹0.0000 · sources={'rule': 224, 'llm': 0, 'correction': 0, 'other': 0}"
+}
