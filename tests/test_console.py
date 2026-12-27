@@ -38,7 +38,7 @@ def test_every_page_opens(judge, path):
 
 
 def test_case_and_receipt_pages_open_without_showing_the_phone(judge, start):
-    c = start().say("tomorrow morning", "yes")
+    c = start(customer_phone="9167021521").say("tomorrow morning", "yes")
     for path in (f"/console/cases/{c.id}", f"/console/cases/{c.id}/receipt"):
         page = judge.get(path)
         assert page.status_code == 200 and "9167021521" not in page.text
@@ -75,6 +75,19 @@ def test_nobody_can_message_after_stop(judge, ops_case):
     url = f"/api/ops/cases/{ops_case.id}"
     assert judge.post(url + "/takeover").status_code == 409
     assert judge.post(url + "/messages", json={"text": "one more thing"}).status_code == 409
+
+
+def test_stop_covers_every_parcel_of_that_phone(judge, start):
+    from app.messaging import is_opted_out
+    from app.security import chat_token
+    a, b = (start(customer_phone="9811122233").say("tomorrow morning") for _ in range(2))
+    with SessionLocal() as db:
+        for c in (a, b):
+            db.get(Case, c.id).mode = "ops"
+        db.commit()
+    judge.post(f"/api/chat/{chat_token(a.id)}/messages", json={"text": "STOP"})
+    with SessionLocal() as db:
+        assert is_opted_out(db, db.get(Case, b.id))
 
 
 def test_one_reminder_then_the_desk(start):

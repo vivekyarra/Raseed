@@ -73,7 +73,8 @@ def start(web, tms_url):
         global _n
         _n += 1
         awb = f"DLVT{_n:05d}"
-        item = {"awb": awb, "reason_code": reason, "language": language, "brand": brand, "city": "Mumbai", "pincode": "400013", **extra}
+        item = {"awb": awb, "reason_code": reason, "language": language, "brand": brand, "city": "Mumbai", "pincode": "400013",
+                "customer_phone": f"98{_n:08d}", **extra}  # own phone: STOP covers every parcel of a phone number
         tenant = HTTP.post(f"{tms_url}/__admin/tenant", json={"name": "t", "items": [item]}).json()
         return Chat(web, tms_url, awb, tenant)
 

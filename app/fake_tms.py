@@ -567,7 +567,7 @@ async def admin_tenant(request: Request):
                 "attempted_at": now,
                 "payment_mode": "COD",
                 "cod_amount": int(it.get("cod_amount") or 399),
-                "customer": {"name": customer_name, "phone": "9167021521", "preferred_language": lang},
+                "customer": {"name": customer_name, "phone": str(it.get("customer_phone") or "9167021521"), "preferred_language": lang},
                 "address": {"line1": str(it.get("line1") or "108, Civil Lines"), "city": city, "pincode": pincode},
                 "items": [{"sku": "SKU8413", "name": "Item", "qty": 1}],
             }

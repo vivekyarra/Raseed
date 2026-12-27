@@ -45,7 +45,7 @@ def test_clear_messages_never_use_the_model(start, model):
 
 
 def test_private_details_are_masked(start, model):
-    start(customer_name="Kavya Sharma").say(f"{UNCLEAR} regards Kavya Sharma 9876543210 of 108, Civil Lines")
+    start(customer_name="Kavya Sharma", customer_phone="9167021521").say(f"{UNCLEAR} regards Kavya Sharma 9876543210 of 108, Civil Lines")
     start().say("It is Flat 9, Rose Villa, near SBI ATM, pincode 560038")
     for text in model.sent:
         assert not [p for p in PRIVATE if p.lower() in text.lower()], text
@@ -70,7 +70,7 @@ def test_logs_carry_no_private_details(start, caplog):
     logger.propagate = True
     try:
         with caplog.at_level(logging.INFO):
-            start("ADDRESS_ISSUE", customer_name="Kavya Sharma").say("It is Flat 9, Rose Villa, near SBI ATM, pincode 560038, call 9876543210", "yes", "tomorrow morning", "yes")
+            start("ADDRESS_ISSUE", customer_name="Kavya Sharma", customer_phone="9167021521").say("It is Flat 9, Rose Villa, near SBI ATM, pincode 560038, call 9876543210", "yes", "tomorrow morning", "yes")
     finally:
         logger.propagate = False
     logs = "\n".join(r.getMessage() for r in caplog.records if r.name == "raseed")
