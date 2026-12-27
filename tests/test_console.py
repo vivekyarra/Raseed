@@ -134,3 +134,25 @@ def test_polling_reads_the_newest_page_first_and_never_opens_a_case_twice(tms_ur
         assert db.query(Case).filter(Case.awb == newest).count() == 1
         again = ingest_ndr_page(db, client, max_new=3)
         assert again["created"] == 3 and db.query(Case).filter(Case.awb == newest).count() == 1
+
+
+def test_the_schedule_opens_new_failures_and_leaves_the_backlog(tms_url):
+    import httpx
+
+    from app.reminders import ingest_ndr_page
+    from app.security import parse_iso
+    from app.tms import TmsClient
+    client = TmsClient(httpx.post(f"{tms_url}/v1/sandbox/tenants", json={"name": "since"}).json()["api_key"])
+    live = client.create_sandbox_ndr("COD_NOT_READY", "en", "After go-live").data
+    with SessionLocal() as db:
+        out = ingest_ndr_page(db, client, since=parse_iso(live["attempted_at"]))
+        assert out["created"] == 1 and db.query(Case).filter(Case.awb == live["awb"]).count() == 1
+
+
+def test_the_audit_finds_nothing_wrong_after_a_clean_booking(start):
+    from app.auditor import run_audit
+    from app.tms import TmsClient
+    c = start().say("tomorrow morning", "yes")
+    with SessionLocal() as db:
+        out = run_audit(db, TmsClient(c.tenant["api_key"]), limit=5)
+    assert (out["checked"], out["open"]) == (1, 0)

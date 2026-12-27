@@ -22,7 +22,7 @@ import re
 from collections import defaultdict
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .db import append_event, jdump, jload
@@ -278,7 +278,7 @@ def run_audit(
                 select(Outbox.awb)
                 .where(Outbox.tenant_id == tenant_id)
                 .group_by(Outbox.awb)
-                .order_by(Outbox.created_at.desc())
+                .order_by(func.max(Outbox.created_at).desc())
                 .limit(limit)
             ).scalars()
         )
